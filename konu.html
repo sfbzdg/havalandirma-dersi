@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Havalandırma Konu Anlatımı</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Tek görünüm: kara tahta sınıfı (bilinçli olarak koyu tema) */
+  :root { --bg:#14110e; --board:#1e3a2c; --chalk:#f4f1e8; --yel:#ffd84d; --pink:#ff9db0; --blue:#9fd3ff; --grn:#9be8a4; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--chalk); font-family: "Segoe UI", Roboto, Calibri, Arial, sans-serif; }
+  #app { display:flex; flex-direction:column; height:100%; max-width:1400px; margin:0 auto; padding-block:10px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); gap:8px; }
+  #stage svg { max-width:100%; height:auto; }
+  #lessons { display:flex; gap:6px; overflow-x:auto; max-width:100%; }
+  .lbtn { white-space:nowrap; }
+  header { min-width:0; }
+  @media (max-width: 700px) {
+    header h1 { font-size:15px; }
+    #frame { border-width:8px; }
+    #stage { padding:14px 14px 80px; }
+    .t { font-size:21px !important; }
+    .st { font-size:17px; }
+    .p { font-size:16px; }
+    .eq { font-size:17px; margin-left:4px; }
+    .box { font-size:17px; }
+    table.ct { font-size:13px; } table.ct th, table.ct td { padding:3px 5px; }
+    table.sm { font-size:11px; } table.sm th, table.sm td { padding:2px 3px; }
+    #sub { font-size:14px; min-height:64px; }
+    #teacher { width:44px; height:44px; right:10px; bottom:12px; }
+    #start p { font-size:14px; }
+    #info { display:none; }
+  }
+  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; font-weight:600; color:#e9dfc8; }
+  .lbtn { background:#3a2f25; color:#e9dfc8; border:1px solid #5a4a3a; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:13px; }
+  .lbtn.act { background:var(--yel); color:#222; border-color:var(--yel); font-weight:700; }
+  #frame { flex:1; position:relative; border:14px solid #6b4a2e; border-radius:10px; box-shadow: inset 0 0 60px rgba(0,0,0,.55), 0 8px 30px rgba(0,0,0,.6);
+           background: radial-gradient(ellipse at 30% 20%, #2b4d3b 0%, var(--board) 55%, #16291f 100%); overflow:hidden; }
+  #stage { position:absolute; inset:0; padding:26px 38px 90px; overflow:auto; }
+  #tray { position:absolute; left:0; right:0; bottom:0; height:10px; background:#7a5636; }
+  #teacher { position:absolute; right:18px; bottom:16px; width:64px; height:64px; }
+  #teacher .mouth { transform-origin: 32px 44px; }
+  #teacher.talk .mouth { animation: talk .25s infinite alternate; }
+  @keyframes talk { from { transform: scaleY(.3);} to { transform: scaleY(1.2);} }
+  #sub { min-height:58px; background:#0d0b09; border:1px solid #3a2f25; border-radius:8px; padding:9px 14px; font-size:17px; line-height:1.45; color:#fff; }
+  #ctrl { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #ctrl button { background:#2c241c; color:#f0e6d0; border:1px solid #5a4a3a; border-radius:6px; padding:6px 12px; font-size:15px; cursor:pointer; }
+  #ctrl button:hover { background:#3d3226; }
+  #bar { flex:1; min-width:160px; height:8px; background:#2c241c; border-radius:4px; overflow:hidden; }
+  #bar i { display:block; height:100%; width:0; background:var(--yel); transition:width .4s; }
+  #ctrl select { background:#2c241c; color:#f0e6d0; border:1px solid #5a4a3a; border-radius:6px; padding:5px; }
+  #info { font-size:12px; color:#bba98c; }
+  /* board content */
+  .t { font-family: "Segoe Print", "Comic Sans MS", cursive; color:var(--yel); font-size:30px; margin:0 0 14px; }
+  .st { font-family: "Segoe Print", "Comic Sans MS", cursive; color:var(--blue); font-size:21px; margin:16px 0 8px; }
+  .p { font-size:21px; line-height:1.55; margin:6px 0; }
+  .eq { font-family: Cambria, "Times New Roman", serif; font-size:25px; margin:8px 0 8px 18px; color:#fff; }
+  .y { color:var(--yel); } .k { color:var(--pink); } .b { color:var(--blue); } .g { color:var(--grn); }
+  .box { display:inline-block; border:2px dashed var(--yel); border-radius:10px; padding:8px 16px; margin:10px 0; font-size:24px; }
+  .r { opacity:0; transform: translateY(10px); transition: opacity .7s, transform .7s; }
+  .r.on { opacity:1; transform:none; }
+  svg .r { transform:none; }
+  .hl { animation: pulse 1.2s ease-in-out 2; border-radius:6px; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,216,77,0);} 50% { box-shadow:0 0 0 6px rgba(255,216,77,.55); background:rgba(255,216,77,.12);} }
+  tr.hl td { background:rgba(255,216,77,.18); }
+  table.ct { border-collapse:collapse; margin:8px 0; font-size:18px; }
+  table.ct th, table.ct td { border:1.5px solid rgba(244,241,232,.55); padding:5px 10px; text-align:center; }
+  table.ct th { color:var(--blue); font-weight:600; }
+  table.sm { font-size:15px; } table.sm th, table.sm td { padding:4px 6px; }
+  .draw { stroke-dasharray:1; stroke-dashoffset:1; transition: stroke-dashoffset 1.8s ease; }
+  .draw.on { stroke-dashoffset:0; }
+  .cols { display:flex; gap:30px; align-items:flex-start; flex-wrap:wrap; }
+  #start { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(10,20,14,.82); z-index:5; text-align:center; padding:20px; }
+  #start button { font-size:24px; padding:14px 34px; border-radius:40px; border:none; background:var(--yel); color:#222; font-weight:700; cursor:pointer; margin-top:16px; }
+  #start p { max-width:720px; font-size:16px; color:#dcd3bf; }
+</style>
+<div id="app">
+  <header>
+    <h1>🎓 Havalandırma Tesisatı – Konu Anlatımı</h1>
+    <div id="lessons"></div>
+  </header>
+  <div id="frame">
+    <div id="stage"></div>
+    <svg id="teacher" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#f2c79b" stroke="#6b4a2e" stroke-width="2"/><path d="M6,26 Q32,-6 58,26 Q50,12 32,12 Q14,12 6,26z" fill="#4a3324"/><circle cx="22" cy="30" r="4" fill="#fff" stroke="#333"/><circle cx="42" cy="30" r="4" fill="#fff" stroke="#333"/><line x1="26" y1="30" x2="38" y2="30" stroke="#333"/><circle cx="22" cy="30" r="1.6" fill="#222"/><circle cx="42" cy="30" r="1.6" fill="#222"/><ellipse class="mouth" cx="32" cy="45" rx="7" ry="4" fill="#8a2f2f"/></svg>
+    <div id="tray"></div>
+    <div id="start">
+      <div class="t" style="font-size:38px">Havalandırma Tesisatı Konu Anlatımı</div>
+      <p>Taze hava ihtiyacından kanal basınç kaybı yöntemlerine kadar kursun genel konusu, bir öğretmenin tahtada anlattığı gibi altı bölümde sesli olarak işlenir. Anlatım cihazın kendi Türkçe sesiyle yapılır (bilgisayarda en doğal ses için <b>Microsoft Edge</b>). Telefonda sessiz modu kapatın. Türkçe ses bulunamazsa alt yazılar okuma süresine göre ilerler.</p>
+      <p>Kısayollar: <b>Boşluk</b> oynat/duraklat · <b>→ / ←</b> sonraki/önceki adım · Üstteki düğmelerle istediğiniz bölüme geçebilirsiniz.</p>
+      <button id="go">▶ Derse Başla</button>
+    </div>
+  </div>
+  <div id="sub">…</div>
+  <div id="ctrl">
+    <button id="prev" title="Önceki adım">⏮</button>
+    <button id="play" title="Oynat / Duraklat">▶</button>
+    <button id="next" title="Sonraki adım">⏭</button>
+    <div id="bar"><i></i></div>
+    <label style="font-size:13px">Hız <select id="rate"><option value="0.85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select></label>
+    <label style="font-size:13px">Ses <select id="voice"></select></label>
+    <span id="info"></span>
+  </div>
+</div>
+
+<script>
+/* ===================== DERS İÇERİĞİ ===================== */
+const LESSONS = [
+/* ---------- 1. TAZE HAVA İHTİYACI ---------- */
+{ name: "1 · Taze Hava ve Hava Sınıfları", scenes: [
+ { html: `<div class="t">Havalandırma neden gerekli?</div>
+   <div class="p r" id="a1">İnsanlar ve mekan havayı kirletir: <span class="y">CO₂, koku, nem, partikül, gaz</span>.</div>
+   <div class="p r" id="a2">Havalandırma = kirli havayı atıp yerine <span class="g">temiz dış hava</span> vermek.</div>
+   <div class="p r" id="a3">Kursta esas alınan standart: <span class="y">ASHRAE 62.1-2010</span> (kabul edilebilir iç hava kalitesi için havalandırma).</div>
+   <div class="st r" id="a4">Bu derste sırayla:</div>
+   <div class="p r" id="a5">① taze hava miktarı → ② egzoz ve emiş mesafeleri → ③ ekipmanlar → ④ kanal tasarımı → ⑤ basınç kaybı yöntemleri</div>`,
+   steps: [
+    { say: "Merhaba arkadaşlar. Örnek çözümlerinden önce, havalandırma tesisatının genel konusunu baştan sona birlikte toparlayalım.", show: [] },
+    { say: "Kapalı bir mekanda insanlar ve mekanın kendisi havayı kirletir. Karbondioksit, koku, nem, toz ve çeşitli gazlar birikir.", show: ["a1"] },
+    { say: "Havalandırmanın görevi bu kirli havayı dışarı atmak ve yerine temiz dış hava vermektir.", show: ["a2"] },
+    { say: "Kursta esas aldığımız standart ASHRAE altmış iki nokta bir. İç hava kalitesi için gereken minimum dış hava miktarlarını bu standart verir.", show: ["a3"] },
+    { say: "Bu derste sırasıyla taze hava miktarını, egzoz ve emiş mesafelerini, ekipmanları, kanal tasarımını ve basınç kaybı hesap yöntemlerini işleyeceğiz.", show: ["a4","a5"] } ] },
+ { html: `<div class="t">Hava sınıfları</div>
+   <table class="ct"><tr><th>Sınıf</th><th>Tanım</th><th>Kullanım</th></tr>
+   <tr class="r" id="b1"><td class="g">1. sınıf</td><td>Çok düşük kirlilik, zararsız koku</td><td>Her yerde kullanılır, <span class="g">sirküle edilebilir</span></td></tr>
+   <tr class="r" id="b2"><td class="b">2. sınıf</td><td>Az miktarda koku ve partikül</td><td>Kendi mahalinde ve 2.–3. sınıf benzer mahallerde, sirküle edilebilir</td></tr>
+   <tr class="r" id="b3"><td class="y">3. sınıf</td><td>Belirgin koku ve partikül</td><td>Sadece <span class="y">kendi mahalinde</span> sirküle edilebilir</td></tr>
+   <tr class="r" id="b4"><td class="k">4. sınıf</td><td>Tehlikeli gaz, partikül, biyoaerosol</td><td><span class="k">Hiçbir şekilde kullanılmaz</span>, sirküle edilmez</td></tr></table>
+   <div class="p r" id="b5">Örnek: ofis → 1. sınıf · restoran → 2. sınıf · kirli çamaşır odası → 3–4. sınıf</div>`,
+   steps: [
+    { say: "Standart havayı kirlilik derecesine göre dört sınıfa ayırır. Birinci sınıf hava çok az kirlidir ve hiçbir işlem yapılmadan her yerde tekrar kullanılabilir.", show: ["b1"] },
+    { say: "İkinci sınıf havada az miktarda koku ve partikül vardır. Kendi mahalinde ya da benzer amaçlı mahallerde tekrar dolaştırılabilir.", show: ["b2"] },
+    { say: "Üçüncü sınıf havada belirgin koku ve partikül vardır. Yalnızca kendi mahalinde sirküle edilebilir, başka bir yere gönderilemez.", show: ["b3"] },
+    { say: "Dördüncü sınıf hava tehlikelidir. İçinde zararlı gazlar veya biyolojik kirleticiler bulunur. Hiçbir şekilde tekrar kullanılmaz, doğrudan dışarı atılır.", show: ["b4"] },
+    { say: "Tablo altı bir'deki son sütun, her mahalin hava sınıfını verir. Örneğin ofis birinci sınıf, restoran ikinci sınıftır. Bu sınıf, dönüş havasını karıştırıp karıştıramayacağımızı belirler.", show: ["b5"] } ] },
+ { html: `<div class="t">Tablo 6-1: Gerekli minimum dış hava</div>
+   <div class="eq r" id="c1">V<sub>bz</sub> = <span class="y">R<sub>p</sub></span>·P<sub>z</sub> + <span class="b">R<sub>a</sub></span>·A<sub>z</sub></div>
+   <div class="p r" id="c2"><span class="y">R<sub>p</sub></span> [l/s·kişi]: insanlardan gelen kirlilik &nbsp;·&nbsp; <span class="b">R<sub>a</sub></span> [l/s·m²]: mekandan (mobilya, malzeme) gelen kirlilik</div>
+   <table class="ct r" id="c3"><tr><th>Mahal</th><th>R<sub>p</sub></th><th>R<sub>a</sub></th><th>Kişi/100 m²</th><th>Sınıf</th></tr>
+   <tr><td>Ofisler</td><td>2,5</td><td>0,3</td><td>5</td><td>1</td></tr>
+   <tr><td>Sınıf (9 yaş üstü)</td><td>5,0</td><td>0,6</td><td>35</td><td>1</td></tr>
+   <tr><td>Restoran</td><td>3,8</td><td>0,9</td><td>70</td><td>2</td></tr>
+   <tr><td>Konferans salonu</td><td>2,5</td><td>0,3</td><td>150</td><td>1</td></tr></table>
+   <div class="p r" id="c4">Kişi sayısı bilinmiyorsa → <span class="y">varsayılan yoğunluk</span> (kişi/100 m²) ve kombine değer kullanılır.</div>`,
+   steps: [
+    { say: "Gerekli dış hava miktarının temel formülü şudur: solunum bölgesi dış hava miktarı, kişi katsayısı çarpı kişi sayısı, artı alan katsayısı çarpı taban alanı.", show: ["c1"] },
+    { say: "Buradaki mantık önemli. Kişi katsayısı insanlardan kaynaklanan kirliliği karşılar. Alan katsayısı ise mobilya, halı, boya gibi mekandan kaynaklanan kirliliği karşılar.", show: ["c2"] },
+    { say: "Bu katsayıları Tablo altı bir'den alırız. Örneğin ofislerde kişi başı iki buçuk, metrekare başı sıfır virgül üç litre bölü saniye. Restoranda üç virgül sekiz ve sıfır virgül dokuz.", show: ["c3"] },
+    { say: "Projede kişi sayısı bilinmiyorsa, tablodaki varsayılan kişi yoğunluğunu kullanırız. Yüz metrekareye düşen kişi sayısı oradan okunur.", show: ["c4"] } ] }
+]},
+/* ---------- 2. HESAP YÖNTEMLERİ ---------- */
+{ name: "2 · Taze Hava Hesabı ve Egzoz", scenes: [
+ { html: `<div class="t">Mahal hava dağılım verimliliği E<sub>z</sub></div>
+   <div class="eq r" id="a1">V<sub>oz</sub> = V<sub>bz</sub> / <span class="y">E<sub>z</sub></span></div>
+   <div class="p r" id="a2">Verilen havanın ne kadarı <span class="g">solunum bölgesine</span> ulaşıyor? (Tablo 6-2)</div>
+   <table class="ct r" id="a3"><tr><th>Dağıtım şekli</th><th>E<sub>z</sub></th></tr>
+   <tr id="a4"><td>Tavandan soğuk hava üfleme</td><td class="g">1,0</td></tr>
+   <tr id="a5"><td>Tavandan ılık hava üfleme, tavandan emiş</td><td class="k">0,8</td></tr>
+   <tr><td>Tabandan soğuk üfleme, tavandan emiş (yükseltilmiş döşeme, düşük hız)</td><td class="g">1,2</td></tr>
+   <tr><td>Tabandan ılık üfleme, tavandan emiş</td><td>0,7</td></tr>
+   <tr><td>Üflemenin yakınından emiş / egzoz</td><td class="k">0,5</td></tr></table>`,
+   steps: [
+    { say: "Bulduğumuz dış hava miktarı, odaya verdiğimiz havanın tamamının insanlara ulaştığını varsayar. Gerçekte öyle olmaz. Bu yüzden mahal hava dağılım verimliliğine böleriz.", show: ["a1","a2"] },
+    { say: "Bu değerler Tablo altı iki'de. Tavandan soğuk hava üflediğimizde soğuk hava aşağı çöker ve insanlara iyi ulaşır, verim bir'dir.", show: ["a3"], hl: "a4" },
+    { say: "Ama tavandan ılık hava üflersek, sıcak hava hafif olduğu için yukarıda kalır ve tavandaki emişe kısa devre yapar. Verim sıfır virgül sekize düşer. Isıtma da yapan sistemlerde bu kötü durumu esas alırız.", show: [], hl: "a5" },
+    { say: "Tabandan düşük hızla soğuk hava verilirse yer değiştirmeli havalandırma olur, verim bir virgül ikiye çıkar. Üflemenin hemen yakınından emiş yaparsak hava kısa devre yapar, verim sıfır virgül beşe düşer.", show: [] } ] },
+ { html: `<div class="t">%100 taze havalı ve karışım havalı sistemler</div>
+   <div class="cols"><div style="flex:1;min-width:280px">
+     <div class="st r" id="b1">%100 taze havalı</div>
+     <div class="p r" id="b2">Tek mahal: <span class="y">V<sub>ot</sub> = V<sub>oz</sub></span></div>
+     <div class="p r" id="b3">Çok mahal: <span class="y">V<sub>ot</sub> = Σ V<sub>oz</sub></span></div>
+   </div><div style="flex:1;min-width:280px">
+     <div class="st r" id="b4">Karışım havalı (çok mahal)</div>
+     <div class="eq r" id="b5">V<sub>ou</sub> = Σ R<sub>p</sub>P<sub>z</sub> + Σ R<sub>a</sub>A<sub>z</sub></div>
+     <div class="eq r" id="b6">Z<sub>p</sub> = V<sub>ou</sub> / V<sub>pz</sub></div>
+     <div class="eq r" id="b7">V<sub>ot</sub> = V<sub>ou</sub> / <span class="y">E<sub>v</sub></span></div>
+   </div></div>
+   <table class="ct sm r" id="b8"><tr><th>Max Z<sub>p</sub></th><td>≤0,15</td><td>≤0,25</td><td>≤0,35</td><td>≤0,45</td><td>≤0,55</td></tr><tr><th>E<sub>v</sub></th><td>1,0</td><td>0,9</td><td>0,8</td><td>0,7</td><td>0,6</td></tr></table>
+   <div class="p r" id="b9">Z<sub>p</sub> büyüdükçe (taze hava oranı arttıkça) sistem verimi <span class="k">düşer</span> → daha fazla taze hava alınır.</div>`,
+   steps: [
+    { say: "Şimdi sistem tipine göre toplam taze havayı bulalım. Yüzde yüz taze havalı sistemde dönüş havası kullanılmaz, her şey dışarıdan gelir.", show: ["b1"] },
+    { say: "Tek mahalli sistemde santralin taze havası doğrudan o mahalin dış hava miktarıdır. Çok mahalli sistemde ise tüm mahallerin dış hava miktarları toplanır.", show: ["b2","b3"] },
+    { say: "Karışım havalı sistemde durum farklı. Santral dönüş havasıyla taze havayı karıştırıp birden çok mahale gönderir.", show: ["b4"] },
+    { say: "Önce tüm mahallerin kişi ve alan ihtiyaçlarını toplayarak düzeltilmemiş dış hava miktarını buluruz.", show: ["b5"] },
+    { say: "Sonra bunu mahale üflenen toplam havaya bölerek taze hava oranını, yani Z p'yi buluruz.", show: ["b6"] },
+    { say: "Z p'ye göre Tablo altı üç'ten sistemin havalandırma verimini okuruz ve dış hava miktarını bu verime böleriz.", show: ["b7","b8"] },
+    { say: "Dikkat edin, taze hava oranı büyüdükçe verim düşer. Çünkü karışım havası bazı mahallere gereğinden az taze hava taşır, bunu telafi etmek için santrale daha fazla taze hava alırız.", show: ["b9"] } ] },
+ { html: `<div class="t">Minimum egzoz miktarları (Tablo 6-4)</div>
+   <div class="p r" id="c1">Bazı mahallerde kirlilik kaynağı yereldir → havayı <span class="k">doğrudan dışarı atarız</span>.</div>
+   <table class="ct r" id="c2"><tr><th>Mahal</th><th>Egzoz</th><th>Hava sınıfı</th></tr>
+   <tr><td>Tuvalet (genel)</td><td>25 / 35 l/s · ünite</td><td>2</td></tr>
+   <tr><td>Tuvalet (özel)</td><td>12,5 / 25 l/s · ünite</td><td>2</td></tr>
+   <tr><td>Ev mutfağı</td><td>25 / 50 l/s · ünite</td><td>2</td></tr>
+   <tr><td>Garaj</td><td>3,7 l/s · m²</td><td>2</td></tr>
+   <tr><td>Kimyasal depo</td><td>7,5 l/s · m²</td><td>4</td></tr></table>
+   <div class="p r" id="c3">Tuvalet değerleri her bir klozet veya pisuar içindir. Okul, tiyatro, spor salonu gibi <span class="y">yoğun kullanımda büyük değer</span> alınır.</div>`,
+   steps: [
+    { say: "Bazı mahallerde kirlilik yerel bir kaynaktan çıkar. Tuvaletler, mutfaklar, garajlar, kimyasal depolar gibi. Buralarda havayı sirküle etmek yerine doğrudan dışarı atarız.", show: ["c1"] },
+    { say: "Tablo altı dört minimum egzoz miktarlarını verir. Bazı değerler ünite başına, bazıları metrekare başınadır. Örneğin genel tuvaletlerde her klozet veya pisuar için yirmi beş ya da otuz beş litre bölü saniye.", show: ["c2"] },
+    { say: "Okul, tiyatro, spor salonu gibi yoğun kullanılan yerlerde büyük değeri seçeriz. Ayrıca egzoz yapılan mahal komşu mahallere göre negatif basınçta kalır, böylece koku yayılmaz.", show: ["c3"] } ] }
+]},
+/* ---------- 3. EMİŞ MESAFELERİ, HAVA DEĞİŞİMİ ---------- */
+{ name: "3 · Emiş Mesafeleri ve Hava Değişimi", scenes: [
+ { html: `<div class="t">Taze hava emiş ağzı mesafeleri (Tablo 5-1)</div>
+   <div class="p r" id="a1">Temiz hava almak için emiş ağzını <span class="k">kirlilik kaynaklarından uzak</span> tutarız.</div>
+   <table class="ct r" id="a2"><tr><th>Kaynak</th><th>Min. mesafe</th></tr>
+   <tr><td>2. sınıf hava egzozu</td><td>3,0 m</td></tr>
+   <tr><td>3. sınıf hava egzozu</td><td>5,0 m</td></tr>
+   <tr id="a3"><td>4. sınıf hava egzozu</td><td class="k">10,0 m</td></tr>
+   <tr><td>Baca ve baca gazı çıkışı</td><td>5,0 m</td></tr>
+   <tr><td>Kamyon yükleme, otobüs durağı</td><td>7,5 m</td></tr>
+   <tr><td>Soğutma kulesi atışı</td><td>7,5 m</td></tr>
+   <tr><td>Cadde, sokak, park yeri</td><td>1,5 m</td></tr>
+   <tr id="a4"><td>Çatı yüzeyi ile emiş ağzı arası</td><td class="y">0,3 m</td></tr></table>`,
+   steps: [
+    { say: "Taze havayı ne kadar iyi hesaplarsak hesaplayalım, emiş ağzı kirli bir yerdeyse içeriye kirli hava alırız. Bu yüzden emiş ağzı kirlilik kaynaklarından uzak olmalı.", show: ["a1"] },
+    { say: "Tablo beş bir minimum mesafeleri verir. Egzoz havası ne kadar kirliyse mesafe o kadar artar. İkinci sınıf egzozdan üç metre, üçüncü sınıftan beş metre uzak olmalıyız.", show: ["a2"] },
+    { say: "Dördüncü sınıf yani tehlikeli egzozdan en az on metre uzaklaşmalıyız.", show: [], hl: "a3" },
+    { say: "Bacalar, kamyon yükleme alanları ve soğutma kuleleri de önemli kaynaklar. Ayrıca çatıya konan emiş ağzı, kar ve toz için çatı yüzeyinden en az otuz santim yukarıda olmalı.", show: [], hl: "a4" } ] },
+ { html: `<div class="t">Hava değişim sayısı</div>
+   <div class="eq r" id="b1"><span class="y">Q = n · V</span> &nbsp;&nbsp; [m³/h]</div>
+   <div class="p r" id="b2">n: saatte hava değişim sayısı [1/h] · V: mahal hacmi [m³]</div>
+   <table class="ct r" id="b3"><tr><th>Mahal</th><th>n [1/h]</th><th>Mahal</th><th>n [1/h]</th></tr>
+   <tr><td>Bürolar</td><td>4 ~ 6</td><td>Mutfak (büyük)</td><td>8 ~ 12</td></tr>
+   <tr><td>Toplantı salonları</td><td>4 ~ 6</td><td>Çamaşırhane</td><td>20 ~ 30</td></tr>
+   <tr><td>Kafeteryalar</td><td>10 ~ 12</td><td>Kazan daireleri</td><td>20 ~ 30</td></tr>
+   <tr><td>Sinemalar</td><td>10 ~ 15</td><td>Dökümhaneler</td><td>20 ~ 30</td></tr></table>
+   <div class="box r" id="b4">Örnek: 10 m × 6 m × 3 m büro → V = 180 m³ → Q = 5 × 180 = <b>900 m³/h</b></div>
+   <div class="p r" id="b5" style="font-size:18px">Bu yöntem hızlı bir kontroldür; esas hesap ASHRAE 62.1 ile yapılır.</div>`,
+   steps: [
+    { say: "Bir diğer pratik yöntem hava değişim sayısıdır. Mahalin hacmini, saatteki hava değişim sayısıyla çarparak debiyi buluruz.", show: ["b1","b2"] },
+    { say: "Kurs notlarında birçok mahal için değişim sayıları var. Bürolarda saatte dört ile altı, kafeteryalarda on ile on iki, kazan dairesi ve dökümhanelerde yirmi ile otuz.", show: ["b3"] },
+    { say: "Örneğin on metreye altı metre, üç metre yüksekliğinde bir büro düşünelim. Hacim yüz seksen metreküp. Saatte beş değişimle dokuz yüz metreküp bölü saat hava gerekir.", show: ["b4"] },
+    { say: "Bu yöntem hızlı bir kontrol aracıdır. Asıl tasarım hesabını ASHRAE yöntemiyle yaparız ve iki sonucu karşılaştırırız.", show: ["b5"] } ] }
+]},
+/* ---------- 4. EKİPMANLAR ---------- */
+{ name: "4 · Havalandırma Ekipmanları", scenes: [
+ { html: `<div class="t">Hava kanalları</div>
+   <div class="cols"><div style="flex:1;min-width:260px">
+     <div class="st r" id="a1">Basınca göre</div>
+     <div class="p r" id="a2">Düşük basınç: P<sub>s</sub> &lt; 400 Pa<br>Orta basınç: 400 – 1000 Pa<br>Yüksek basınç: P<sub>s</sub> &gt; 1000 Pa</div>
+     <div class="st r" id="a3">Kesite göre</div>
+     <div class="p r" id="a4">Dikdörtgen · Dairesel · Oval</div>
+     <div class="st r" id="a5">Malzemeye göre</div>
+     <div class="p r" id="a6">Metal · Metal olmayan</div>
+   </div><div style="flex:1;min-width:260px">
+     <div class="st r" id="a7">Galvaniz sac kalınlıkları</div>
+     <table class="ct r" id="a8"><tr><th>En geniş kenar [mm]</th><th>Kalınlık [mm]</th></tr>
+     <tr><td>&lt; 250</td><td>0,50</td></tr><tr><td>&lt; 499</td><td>0,60</td></tr><tr><td>&lt; 990</td><td>0,75</td></tr>
+     <tr><td>&lt; 1490</td><td>0,90</td></tr><tr><td>&lt; 1990</td><td>1,00</td></tr><tr><td>&lt; 2490</td><td>1,15</td></tr><tr><td>≥ 2500</td><td>1,25</td></tr></table>
+     <div class="p r" id="a9" style="font-size:17px">TS 822 galvaniz sac · TS EN 12237 yuvarlak · TS EN 1507 dikdörtgen kanal</div>
+   </div></div>`,
+   steps: [
+    { say: "Ekipmanlara geçelim ve kanallarla başlayalım. Hava kanalları ısıtma soğutma sistemlerinde, taze hava ve egzoz sistemlerinde, endüstriyel uygulamalarda ve duman egzozunda kullanılır.", show: [] },
+    { say: "Kanalları statik basınca göre üç sınıfa ayırırız. Dört yüz paskalın altı düşük basınç, dört yüz ile bin arası orta basınç, binin üstü yüksek basınç.", show: ["a1","a2"] },
+    { say: "Kesitlerine göre dikdörtgen, dairesel ve oval; malzemesine göre de metal ve metal olmayan kanallar vardır.", show: ["a3","a4","a5","a6"] },
+    { say: "Galvaniz sac kanalda kalınlık, kanalın en geniş kenarına göre seçilir. İki yüz elli milimetreye kadar sıfır virgül elli, dokuz yüz doksana kadar sıfır virgül yetmiş beş, iki bin beş yüzün üstünde bir virgül yirmi beş milimetre.", show: ["a7","a8"] },
+    { say: "Kanallar TS sekiz yüz yirmi iki'ye uygun galvaniz sacdan imal edilir. Yuvarlak kanallar TS EN on iki bin iki yüz otuz yedi, dikdörtgen kanallar TS EN bin beş yüz yedi standardına uymalıdır.", show: ["a9"] } ] },
+ { html: `<div class="t">Fan seçimi</div>
+   <div class="p r" id="b1">① Sistem <span class="y">debisinin</span> hesaplanması</div>
+   <div class="p r" id="b2">② Cihaz dışı <span class="y">statik basınç kaybı</span>: kanal ve fittings sürtünmesi, menfez ve difüzörler, damper, filtre, serpantin, dış hava panjuru</div>
+   <div class="p r" id="b3">③ Montaj yeri, şekil, havanın sıcaklığı ve kalitesine uygun <span class="y">fan tipi</span></div>
+   <div class="p r" id="b4">④ Katalog eğrisinden seçim: debi–basınç noktası, dinamik basınç kaybı, <span class="y">sıcaklık ve ses kontrolü</span></div>
+   <svg width="460" height="230" viewBox="0 0 460 230" class="r" id="b5">
+     <line x1="50" y1="200" x2="440" y2="200" stroke="#f4f1e8" stroke-width="2"/><line x1="50" y1="200" x2="50" y2="15" stroke="#f4f1e8" stroke-width="2"/>
+     <text x="245" y="225" fill="#9fd3ff" font-size="13" text-anchor="middle">Debi Q</text><text x="20" y="110" fill="#9fd3ff" font-size="13" transform="rotate(-90 20 110)" text-anchor="middle">Basınç ΔP</text>
+     <path d="M50,40 C180,40 300,80 420,190" stroke="#ffd84d" stroke-width="3" fill="none"/><text x="330" y="80" fill="#ffd84d" font-size="13">fan eğrisi</text>
+     <path d="M50,200 Q250,190 420,40" stroke="#9be8a4" stroke-width="3" fill="none"/><text x="350" y="160" fill="#9be8a4" font-size="13">sistem eğrisi</text>
+     <circle cx="300" cy="135" r="7" fill="#ff9db0"/><text x="210" y="128" fill="#ff9db0" font-size="13">çalışma noktası</text></svg>`,
+   steps: [
+    { say: "Fan seçimi dört adımda yapılır. Önce sistemin debisini hesaplarız.", show: ["b1"] },
+    { say: "Sonra fanın yenmesi gereken cihaz dışı statik basıncı buluruz. Bu, kanal ve bağlantı parçalarındaki sürtünmeyi, menfez ve difüzörleri, damper, filtre, serpantin ve panjur kayıplarını içerir.", show: ["b2"] },
+    { say: "Üçüncü adımda, montaj yerine ve taşınacak havanın sıcaklığına, kalitesine uygun fan tipini belirleriz. Örneğin mutfak egzozunda yağa, döküm atölyesinde sıcaklığa dayanıklı fan gerekir.", show: ["b3"] },
+    { say: "Son olarak üretici kataloğundan seçim yaparız. Fan eğrisi ile sistem eğrisinin kesiştiği nokta çalışma noktasıdır. Ses seviyesini ve sıcaklık sınırlarını da kontrol ederiz.", show: ["b4","b5"] } ] },
+ { html: `<div class="t">Filtreler ve serpantinler</div>
+   <div class="cols"><div style="flex:1;min-width:280px">
+     <div class="st r" id="c1">Yapıya göre filtreler</div>
+     <div class="p r" id="c2">Panel · Otomatik makaralı · Elektrostatik</div>
+     <div class="st r" id="c3">Verime göre</div>
+     <div class="p r" id="c4"><span class="g">Kaba</span>: panel, yıkanabilir, makaralı<br><span class="b">Orta / yüksek</span>: torba, elektrostatik<br><span class="y">Çok yüksek</span>: HEPA, ULPA</div>
+     <div class="p r" id="c5" style="font-size:17px">Seçim: istenen temizlik, toz türü ve miktarı, <span class="k">basınç düşümü</span>, hacim, ilk yatırım ve işletme maliyeti</div>
+   </div><div style="flex:1;min-width:280px">
+     <div class="st r" id="c6">Serpantin seçim kriterleri</div>
+     <div class="p r" id="c7">• Yük: soğutma, ısıtma, nem alma<br>• Giren havanın kuru ve yaş termometre sıcaklığı<br>• Akışkan giriş–çıkış sıcaklığı<br>• Hava ve akışkan debileri<br>• İzin verilen basınç kayıpları<br>• Korozif ortam, malzeme, tasarım basıncı</div>
+   </div></div>`,
+   steps: [
+    { say: "Filtreleri yapılarına göre panel, otomatik makaralı ve elektrostatik filtreler olarak ayırırız.", show: ["c1","c2"] },
+    { say: "Verimlerine göre ise üç grup vardır. Kaba filtreler panel ve makaralı filtrelerdir. Orta ve yüksek verimli olanlar torba ve elektrostatik filtrelerdir. Çok yüksek verimli olanlar hastane ve temiz odalarda kullanılan HEPA ve ULPA filtrelerdir.", show: ["c3","c4"] },
+    { say: "Filtre seçerken istenen temizlik düzeyine, tozun türüne ve miktarına, basınç düşümüne, yerleşim hacmine ve maliyetlere bakarız. Unutmayın, filtre kirlendikçe basınç düşümü artar ve fan bunu yenmek zorundadır.", show: ["c5"] },
+    { say: "Serpantin seçiminde ise ısıtma, soğutma ya da nem alma yükünü, giren havanın sıcaklık ve nemini, akışkanın sıcaklıklarını ve debilerini, izin verilen basınç kayıplarını ve ortamın korozif olup olmadığını dikkate alırız.", show: ["c6","c7"] } ] }
+]},
+/* ---------- 5. KANAL TASARIMI TEMELLERİ ---------- */
+{ name: "5 · Kanal Tasarımının Temelleri", scenes: [
+ { html: `<div class="t">Kanalda basınç</div>
+   <div class="eq r" id="a1"><span class="y">P<sub>T</sub> = P<sub>S</sub> + P<sub>d</sub></span></div>
+   <svg width="520" height="120" viewBox="0 0 520 120" class="r" id="a2">
+     <rect x="10" y="30" width="300" height="50" fill="rgba(159,211,255,.35)" stroke="#9fd3ff"/><text x="160" y="60" fill="#f4f1e8" font-size="15" text-anchor="middle">Statik basınç P<tspan baseline-shift="sub" font-size="11">S</tspan></text>
+     <rect x="310" y="30" width="150" height="50" fill="rgba(255,216,77,.35)" stroke="#ffd84d"/><text x="385" y="60" fill="#f4f1e8" font-size="15" text-anchor="middle">Dinamik P<tspan baseline-shift="sub" font-size="11">d</tspan></text>
+     <line x1="10" y1="18" x2="460" y2="18" stroke="#ff9db0"/><text x="235" y="12" fill="#ff9db0" font-size="13" text-anchor="middle">Toplam basınç P<tspan baseline-shift="sub" font-size="10">T</tspan></text></svg>
+   <div class="eq r" id="a3">P<sub>d</sub> = 0,602 · V² &nbsp; [Pa]</div>
+   <div class="p r" id="a4"><span class="b">Statik basınç</span>: cidarlara uygulanan basınç, havayı iten güç; sürtünmeyle azalır.<br><span class="y">Dinamik basınç</span>: hızdan doğar, hızın karesiyle artar.</div>
+   <div class="box r" id="a5">5 m/s → P<sub>d</sub> = 0,602 × 25 = 15 Pa &nbsp;·&nbsp; 10 m/s → 60 Pa (4 kat!)</div>`,
+   steps: [
+    { say: "Kanal tasarımının temeline geldik. Kanaldaki havanın toplam basıncı, statik basınç ile dinamik basıncın toplamıdır.", show: ["a1","a2"] },
+    { say: "Dinamik basınç, yani hız basıncı, sıfır virgül altı yüz iki çarpı hızın karesidir. Bu formül standart hava için geçerlidir.", show: ["a3"] },
+    { say: "Statik basınç havanın kanal cidarlarına uyguladığı basınçtır. Havayı istediğimiz noktaya iten güç budur ve sürtünmeyle azalır. Dinamik basınç ise hızdan doğar.", show: ["a4"] },
+    { say: "Hızın karesiyle artmasının anlamı şu: hızı iki katına çıkarırsanız dinamik basınç dört katına çıkar. Saniyede beş metrede on beş paskal iken, saniyede on metrede altmış paskal olur. Yüksek hız, yüksek kayıp ve gürültü demektir.", show: ["a5"] } ] },
+ { html: `<div class="t">Kayıplar: sürtünme + özel direnç</div>
+   <div class="eq r" id="b1">ΔP = <span class="b">L · R</span> + <span class="y">Z</span></div>
+   <div class="p r" id="b2"><span class="b">L·R</span>: düz kanaldaki sürtünme kaybı (uzunluk × birim kayıp)</div>
+   <div class="eq r" id="b3"><span class="y">Z = C · P<sub>d</sub></span> &nbsp; (özel direnç kaybı)</div>
+   <table class="ct r" id="b4"><tr><th>Parça (2 nolu PDF, EK-2)</th><th>Tipik C</th></tr>
+   <tr><td>90° dikdörtgen dirsek, R/W = 1</td><td>≈ 0,2</td></tr>
+   <tr><td>Keskin dirsek, kanatsız</td><td>≈ 1,1 – 1,5</td></tr>
+   <tr><td>T düz geçiş</td><td>≈ 0 – 0,2</td></tr>
+   <tr><td>T branşman</td><td>≈ 0,5 – 1,5</td></tr>
+   <tr><td>Kelebek damper tam açık</td><td>≈ 0,04 – 0,2</td></tr></table>
+   <div class="p r" id="b5" style="font-size:18px">Yuvarlatılmış dirsek ve yönlendirici kanat → C küçülür → fan küçülür.</div>`,
+   steps: [
+    { say: "Bir kanal parçasındaki basınç kaybı iki kısımdan oluşur: düz kanaldaki sürtünme kaybı ve özel dirençlerden gelen kayıp.", show: ["b1"] },
+    { say: "Sürtünme kaybı, parçanın uzunluğu çarpı birim sürtünme kaybıdır. Birim kaybı diyagramdan okuruz.", show: ["b2"] },
+    { say: "Dirsek, T, redüksiyon, damper gibi parçalarda kayıp, kayıp katsayısı çarpı dinamik basınçtır. Katsayılar ikinci PDF'teki EK iki tablolarında verilir.", show: ["b3","b4"] },
+    { say: "Tabloya bakın: yarıçaplı bir dirsek sıfır virgül iki civarında iken keskin bir dirsek bir virgül beşe kadar çıkabilir. Yani doğru parça seçimi fan basıncını ciddi ölçüde düşürür.", show: ["b5"] } ] },
+ { html: `<div class="t">Sürtünme diyagramı ve eşdeğer çap</div>
+   <div class="p r" id="c1">Diyagramda 4 büyüklük var: <span class="y">Q</span> (debi), <span class="y">D</span> (çap), <span class="y">V</span> (hız), <span class="y">R</span> (birim kayıp)</div>
+   <div class="box r" id="c2">Herhangi <b>ikisi</b> biliniyorsa diğer ikisi diyagramdan okunur.</div>
+   <div class="p r" id="c3">Diyagram <span class="b">yuvarlak</span> kanal içindir. Dikdörtgen kanal için <span class="y">eşdeğer çap</span>:</div>
+   <div class="eq r" id="c4">D<sub>e</sub> = 1,30 · (a·b)<sup>0,625</sup> / (a+b)<sup>0,25</sup></div>
+   <div class="box r" id="c5">400 × 250 → D<sub>e</sub> ≈ 343 mm (s.17 tablosundan da okunur)</div>
+   <div class="p r" id="c6">Pürüzlü yüzeyde R × <span class="k">düzeltme faktörü</span> (s.16) · Önerilen oran a/b ≤ 3–4</div>`,
+   steps: [
+    { say: "Sürtünme kaybı diyagramı dört büyüklüğü bir araya getirir: debi, kanal çapı, hız ve birim sürtünme kaybı.", show: ["c1"] },
+    { say: "Bunlardan herhangi ikisini biliyorsak diğer ikisini diyagramdan okuruz. Örneğin debiyi ve birim kaybı biliyorsak çapı ve hızı buluruz.", show: ["c2"] },
+    { say: "Ancak diyagram yuvarlak kanallar için hazırlanmıştır. Dikdörtgen kanalda aynı sürtünme kaybını veren yuvarlak kanal çapını, yani eşdeğer çapı kullanırız.", show: ["c3","c4"] },
+    { say: "Örneğin dört yüze iki yüz elli kanalın eşdeğer çapı yaklaşık üç yüz kırk üç milimetredir. Kurs notlarının on yedinci sayfasındaki tablodan da doğrudan okunabilir.", show: ["c5"] },
+    { say: "İki not daha: kanal yüzeyi pürüzlüyse diyagram değerini düzeltme faktörüyle çarparız. Dikdörtgen kanalda kenar oranını da üç ile dörtü geçirmemeye çalışırız, çünkü yassı kanal hem pahalı hem verimsizdir.", show: ["c6"] } ] },
+ { html: `<div class="t">Tavsiye edilen hızlar</div>
+   <table class="ct r" id="d1"><tr><th>Düşük ve orta basınçlı</th><th>Konfor</th><th>Endüstriyel</th></tr>
+   <tr><td>Besleme menfezleri</td><td>1,5 ~ 3</td><td>3 ~ 4</td></tr>
+   <tr><td>Emiş ve egzoz menfezleri</td><td>2 ~ 3</td><td>4 ~ 8</td></tr>
+   <tr><td>Dış hava panjurları</td><td>3 ~ 4</td><td>4 ~ 6</td></tr>
+   <tr id="d2"><td>Ana kanallar</td><td class="y">3,5 ~ 7</td><td class="y">7 ~ 12</td></tr>
+   <tr><td>Tali kanallar, bağlantılar</td><td>3 ~ 5</td><td>5 ~ 8</td></tr></table>
+   <div class="p r" id="d3">Yüksek basınçlı sistemlerde ana kanal 15 ~ 20 m/s (gürültü önlemi şart).</div>
+   <div class="p r" id="d4">Hız seçimi bir <span class="y">denge</span>dir: yüksek hız → küçük kanal, ucuz ama <span class="k">gürültülü ve kayıplı</span>; düşük hız → sessiz ama büyük kanal.</div>`,
+   steps: [
+    { say: "Kanal boyutunu belirleyen en önemli seçim hızdır. Kurs notlarının on üçüncü sayfasında tavsiye edilen hızlar var.", show: ["d1"] },
+    { say: "Konfor uygulamalarında ana kanallarda saniyede üç buçuk ile yedi metre, endüstriyel uygulamalarda yedi ile on iki metre arası önerilir.", show: [], hl: "d2" },
+    { say: "Menfezlerde hız çok daha düşüktür, çünkü sesi ve hava akımını insanlar doğrudan hisseder. Yüksek basınçlı sistemlerde ise ana kanalda saniyede on beş ile yirmi metreye çıkılabilir.", show: ["d3"] },
+    { say: "Hız seçimi bir dengedir. Yüksek hız küçük ve ucuz kanal demektir ama gürültü ve basınç kaybı artar. Düşük hız sessizdir ama kanallar büyür ve tavanda yer kaplar.", show: ["d4"] } ] }
+]},
+/* ---------- 6. BASINÇ KAYBI YÖNTEMLERİ ---------- */
+{ name: "6 · Basınç Kaybı Hesap Yöntemleri", scenes: [
+ { html: `<div class="t">Kritik devre</div>
+   <svg width="100%" viewBox="0 0 900 220" style="max-width:900px">
+     <rect x="20" y="85" width="90" height="50" fill="#2d5a44" stroke="#ffd84d" stroke-width="2"/><text x="65" y="115" text-anchor="middle" fill="#ffd84d" font-size="15" font-weight="700">FAN</text>
+     <line x1="110" y1="110" x2="820" y2="110" stroke="#f4f1e8" stroke-width="6"/>
+     <g stroke="#f4f1e8" stroke-width="3"><line x1="260" y1="110" x2="260" y2="40"/><line x1="420" y1="110" x2="420" y2="180"/><line x1="580" y1="110" x2="580" y2="40"/></g>
+     <g fill="#9fd3ff"><circle cx="260" cy="36" r="8"/><circle cx="420" cy="184" r="8"/><circle cx="580" cy="36" r="8"/><circle cx="828" cy="110" r="8"/></g>
+     <path class="r" id="kp" d="M110,104 L820,104" stroke="#ff9db0" stroke-width="5" fill="none"/>
+     <text class="r" id="kt" x="830" y="88" fill="#ff9db0" font-size="15" text-anchor="end">kritik devre (en büyük ΔP)</text>
+     <g class="r" id="dm" fill="#ffd84d" font-size="13"><text x="270" y="60">damper</text><text x="430" y="170">damper</text><text x="590" y="60">damper</text></g>
+   </svg>
+   <div class="p r" id="k1">Kritik devre: fandan <span class="k">en büyük basınç kaybına</span> sahip uç noktaya giden yol (genelde en uzak uç).</div>
+   <div class="p r" id="k2">Fan basıncı = kritik devre kaybı (+ cihazlar + emniyet).</div>
+   <div class="p r" id="k3">Diğer kollar daha az kayıplı → <span class="y">ayar damperi</span> ile dengelenir.</div>`,
+   steps: [
+    { say: "Basınç kaybı yöntemlerine geçmeden önce kritik devre kavramını anlayalım. Fandan çıkan hava birçok uç noktaya dağılır.", show: [] },
+    { say: "Bu uç noktalardan, fana göre en büyük basınç kaybına sahip olana giden yola kritik devre denir. Genellikle en uzak uç budur, ama çok dirsekli kısa bir kol da kritik olabilir.", show: ["kp","kt","k1"] },
+    { say: "Fanın basıncını kritik devrenin kaybına göre seçeriz. Üzerine cihaz kayıplarını ve emniyet payını ekleriz.", show: ["k2"] },
+    { say: "Diğer kolların kaybı daha az olduğu için hava oralara fazla gitmek ister. Bu yüzden branşmanlara ayar damperi koyar, sistemi dengeleriz.", show: ["dm","k3"] } ] },
+ { html: `<div class="t">Üç yöntem</div>
+   <table class="ct"><tr><th></th><th>Eş sürtünme</th><th>Hız düşümü</th><th>Statik geri kazanım</th></tr>
+   <tr class="r" id="m1"><th>Sabit tutulan</th><td>Birim kayıp <span class="y">R</span></td><td>Seçilen <span class="y">hızlar</span></td><td>Her menfezde <span class="y">statik basınç</span></td></tr>
+   <tr class="r" id="m2"><th>Seçim</th><td>Konfor 0,6–0,8 Pa/m<br>Endüstri ≥ 1 Pa/m</td><td>Fandan uzaklaştıkça hız kademeli düşer</td><td>Hız düşüşüyle kazanılan statik basınç bir sonraki parçanın kaybını karşılar</td></tr>
+   <tr class="r" id="m3"><th>Diyagram girişi</th><td>Q + R → D, V</td><td>Q + V → D, R</td><td>Ardışık parçalar birlikte</td></tr>
+   <tr class="r" id="m4"><th>Artı</th><td>Basit, yaygın</td><td>Gürültü kontrolü kolay</td><td>~%10 daha küçük kanal, reglaj sorunu yok</td></tr>
+   <tr class="r" id="m5"><th>Eksi</th><td>Uzun sistemde dengesizlik</td><td>Tecrübe ister</td><td>Sadece besleme; tek değişiklikte tüm hesap yenilenir</td></tr></table>`,
+   steps: [
+    { say: "Kurs notlarında üç yöntem anlatılır. Eş sürtünme yönteminde metre başına sürtünme kaybını sabit tutarız. Hız düşümünde hızları biz seçeriz. Statik geri kazanım yönteminde her menfezde aynı statik basıncı hedefleriz.", show: ["m1"] },
+    { say: "Eş sürtünmede konfor için sıfır virgül altı ile sıfır virgül sekiz, endüstriyel tesislerde bir paskal bölü metre ve üzeri seçeriz. Hız düşümünde fandan uzaklaştıkça hızı kademeli azaltırız. Statik geri kazanımda hız azaldığında açığa çıkan statik basınç, bir sonraki parçanın kaybını karşılar.", show: ["m2"] },
+    { say: "Diyagramı kullanma şekli de farklıdır. Eş sürtünmede debi ve R ile çapı buluruz. Hız düşümünde debi ve hız ile çapı, sonra R'yi buluruz.", show: ["m3"] },
+    { say: "Statik geri kazanım yöntemi kanal alanını ortalama yüzde on küçültür, fan basıncını düşürür ve bütün menfezlerde statik basınç aynı olduğu için ayar sorunu çıkarmaz.", show: ["m4"] },
+    { say: "Ama sadece besleme kanallarında kullanılabilir ve her parça bir önceki ve bir sonrakiyle bağlantılı hesaplandığı için tek bir değişiklikte tüm kanallar yeniden hesaplanmalıdır.", show: ["m5"] } ] },
+ { html: `<div class="t">Uygulama adımları (s.18)</div>
+   <div class="p r" id="s1">① Kritik devrenin tüm parçalarını gösteren <span class="y">şema</span></div>
+   <div class="p r" id="s2">② Her parçayı <span class="y">numaralandır</span>, üzerine debisini yaz</div>
+   <div class="p r" id="s3">③ <span class="y">R</span> (eş sürtünme) veya <span class="y">V</span> (hız düşümü) seç</div>
+   <div class="p r" id="s4">④ Diyagramdan çap ve hız/R → eşdeğer çaptan <span class="y">a × b</span></div>
+   <div class="p r" id="s5">⑤ Her parçada <span class="y">L·R + C·P<sub>d</sub></span></div>
+   <div class="p r" id="s6">⑥ Menfez, damper, panjur kayıpları → <span class="y">üretici kataloğu</span></div>
+   <div class="p r" id="s7">⑦ Toplam kayıp → fan seçimi → dengeleme</div>
+   <div class="box r" id="s8">Hepsi <b>Hava Kanalı Basınç Kaybı Çizelgesi</b>'nde (s.21 / s.27) satır satır toplanır.</div>`,
+   steps: [
+    { say: "Son olarak uygulama adımlarını toparlayalım. Önce kritik devrenin bütün parçalarını gösteren bir şema hazırlarız.", show: ["s1"] },
+    { say: "Şemada debinin değiştiği her noktadan sonra yeni bir parça numarası verir, üzerine debisini yazarız.", show: ["s2"] },
+    { say: "Yönteme göre birim sürtünme kaybını ya da hızları seçeriz.", show: ["s3"] },
+    { say: "Diyagramdan çap ve hız ya da birim kaybı okur, eşdeğer çap tablosundan dikdörtgen kanal ölçüsünü belirleriz.", show: ["s4"] },
+    { say: "Her parçada düz kanal sürtünme kaybını ve özel direnç kayıplarını hesaplarız.", show: ["s5"] },
+    { say: "Menfez, damper ve panjur gibi elemanların kayıplarını üretici kataloglarından almak her zaman daha doğrudur.", show: ["s6"] },
+    { say: "Kayıpları toplar, fanı seçer ve diğer kolları dengeleriz.", show: ["s7"] },
+    { say: "Bütün bu adımları hava kanalı basınç kaybı çizelgesinde satır satır yazarız. Konu anlatımımız burada bitti. Şimdi örnek çözümleri dersine geçerek bu bilgileri uygulamada görebilirsiniz. Başarılar dilerim!", show: ["s8"] } ] }
+]}
+];
+
+/* ===================== OYNATICI ===================== */
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), sub = $('#sub'), teacher = $('#teacher');
+let li = 0, si = 0, ki = 0, playing = false, token = 0, voices = [], voice = null;
+const flat = []; LESSONS.forEach((L, a) => L.scenes.forEach((S, b) => S.steps.forEach((_, c) => flat.push([a, b, c]))));
+
+function buildMenu() {
+  $('#lessons').innerHTML = LESSONS.map((L, i) => `<button class="lbtn" data-i="${i}">${L.name}</button>`).join('');
+  document.querySelectorAll('.lbtn').forEach(b => b.onclick = () => { stop(); goto(+b.dataset.i, 0, 0); play(); });
+}
+function markMenu() { document.querySelectorAll('.lbtn').forEach((b, i) => b.classList.toggle('act', i === li)); }
+
+function renderScene() {
+  const S = LESSONS[li].scenes[si];
+  stage.innerHTML = S.html; stage.scrollTop = 0;
+  if (S.onEnter) setTimeout(S.onEnter, 50);
+  for (let k = 0; k < ki; k++) apply(S.steps[k], true);
+}
+function apply(step, instant) {
+  (step.show || []).forEach(id => { const e = document.getElementById(id); if (e) { if (instant) e.style.transition = 'none'; e.classList.add('on'); } });
+  if (step.fn) step.fn();
+  if (step.hl) { document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); const e = document.getElementById(step.hl); if (e) { void e.offsetWidth; e.classList.add('hl'); } }
+  if (!instant) { const last = (step.show || []).slice(-1)[0] || step.hl; const e = last && document.getElementById(last); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
+function goto(a, b, c) {
+  const sceneChanged = a !== li || b !== si || c < ki || stage.innerHTML === '';
+  li = a; si = b; ki = c;
+  if (sceneChanged) renderScene();
+  markMenu(); progress();
+}
+function progress() {
+  const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki);
+  $('#bar i').style.width = ((idx + 1) / flat.length * 100) + '%';
+  $('#info').textContent = `Bölüm ${li + 1} · Sahne ${si + 1}/${LESSONS[li].scenes.length} · Adım ${ki + 1}/${LESSONS[li].scenes[si].steps.length}`;
+}
+function runStep() {
+  const S = LESSONS[li].scenes[si], step = S.steps[ki];
+  apply(step, false);
+  sub.textContent = step.say;
+  const my = ++token;
+  speak(step.say, () => { if (my !== token || !playing) return; setTimeout(() => { if (my === token && playing) advance(); }, 650); });
+}
+function advance() {
+  const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki);
+  if (idx + 1 >= flat.length) { playing = false; $('#play').textContent = '▶'; teacher.classList.remove('talk'); sub.textContent = 'Konu anlatımı bitti. 👏 Tekrar izlemek için üstten bir bölüm seçin.'; return; }
+  const [a, b, c] = flat[idx + 1];
+  goto(a, b, c); runStep();
+}
+function play() { playing = true; $('#play').textContent = '⏸'; runStep(); }
+function stop() { playing = false; token++; speechSynthesis.cancel(); teacher.classList.remove('talk'); $('#play').textContent = '▶'; }
+
+/* ---- konuşma ---- */
+function pickVoices() {
+  voices = speechSynthesis.getVoices().filter(v => /^tr/i.test(v.lang));
+  voices.sort((x, y) => (/natural|online/i.test(y.name) ? 1 : 0) - (/natural|online/i.test(x.name) ? 1 : 0));
+  const sel = $('#voice');
+  sel.innerHTML = voices.length ? voices.map((v, i) => `<option value="${i}">${v.name.replace('Microsoft ', '').replace(' - Turkish (Turkey)', '')}</option>`).join('') : '<option>Türkçe ses yok – alt yazı modu</option>';
+  voice = voices[0] || null;
+}
+speechSynthesis.onvoiceschanged = pickVoices; pickVoices();
+$('#voice').onchange = e => { voice = voices[+e.target.value] || null; };
+
+function speak(text, done) {
+  speechSynthesis.cancel();
+  const rate = +$('#rate').value;
+  if (!voice) { // sessiz mod: okuma süresi kadar bekle
+    teacher.classList.add('talk');
+    const ms = Math.max(2500, text.length * 62 / rate);
+    const my = token; setTimeout(() => { teacher.classList.remove('talk'); if (my === token) done(); }, ms); return;
+  }
+  const parts = text.match(/[^.!?]+[.!?]*/g) || [text]; let i = 0; const my = token;
+  const next = () => {
+    if (my !== token) return;
+    if (i >= parts.length) { teacher.classList.remove('talk'); done(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i++].trim());
+    u.voice = voice; u.lang = voice.lang; u.rate = rate; u.pitch = 1;
+    u.onstart = () => teacher.classList.add('talk');
+    u.onend = next; u.onerror = next;
+    speechSynthesis.speak(u);
+  };
+  next();
+}
+
+/* ---- kontroller ---- */
+$('#play').onclick = () => playing ? stop() : play();
+$('#next').onclick = () => { stop(); const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki); if (idx + 1 < flat.length) { const [a, b, c] = flat[idx + 1]; goto(a, b, c); } play(); };
+$('#prev').onclick = () => { stop(); const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki); if (idx > 0) { const [a, b, c] = flat[idx - 1]; li = -1; goto(a, b, c); } play(); };
+$('#go').onclick = () => { $('#start').style.display = 'none'; play(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); if ($('#start').style.display !== 'none') { $('#go').click(); } else $('#play').click(); }
+  if (e.code === 'ArrowRight') $('#next').click();
+  if (e.code === 'ArrowLeft') $('#prev').click();
+});
+buildMenu(); goto(0, 0, 0);
+</script>
+
+</html>
