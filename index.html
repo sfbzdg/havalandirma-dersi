@@ -1,13 +1,35 @@
 <!DOCTYPE html>
 <html lang="tr">
-<head>
 <meta charset="utf-8">
-<title>Havalandırma Tesisatı – Sesli Ders</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Havalandırma Sesli Ders</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <style>
-  :root { --board:#1e3a2c; --chalk:#f4f1e8; --yel:#ffd84d; --pink:#ff9db0; --blue:#9fd3ff; --grn:#9be8a4; }
+  /* Tek görünüm: kara tahta sınıfı (bilinçli olarak koyu tema) */
+  :root { --bg:#14110e; --board:#1e3a2c; --chalk:#f4f1e8; --yel:#ffd84d; --pink:#ff9db0; --blue:#9fd3ff; --grn:#9be8a4; color-scheme: dark; }
   * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; background:#14110e; color:var(--chalk); font-family: "Segoe UI", Calibri, Arial, sans-serif; }
-  #app { display:flex; flex-direction:column; height:100vh; max-width:1400px; margin:0 auto; padding:10px 14px; gap:8px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--chalk); font-family: "Segoe UI", Roboto, Calibri, Arial, sans-serif; }
+  #app { display:flex; flex-direction:column; height:100%; max-width:1400px; margin:0 auto; padding-block:10px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); gap:8px; }
+  #stage svg { max-width:100%; height:auto; }
+  #lessons { display:flex; gap:6px; overflow-x:auto; max-width:100%; }
+  .lbtn { white-space:nowrap; }
+  header { min-width:0; }
+  @media (max-width: 700px) {
+    header h1 { font-size:15px; }
+    #frame { border-width:8px; }
+    #stage { padding:14px 14px 80px; }
+    .t { font-size:21px !important; }
+    .st { font-size:17px; }
+    .p { font-size:16px; }
+    .eq { font-size:17px; margin-left:4px; }
+    .box { font-size:17px; }
+    table.ct { font-size:13px; } table.ct th, table.ct td { padding:3px 5px; }
+    table.sm { font-size:11px; } table.sm th, table.sm td { padding:2px 3px; }
+    #sub { font-size:14px; min-height:64px; }
+    #teacher { width:44px; height:44px; right:10px; bottom:12px; }
+    #start p { font-size:14px; }
+    #info { display:none; }
+  }
   header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   header h1 { font-size:17px; margin:0 12px 0 0; font-weight:600; color:#e9dfc8; }
   .lbtn { background:#3a2f25; color:#e9dfc8; border:1px solid #5a4a3a; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:13px; }
@@ -52,8 +74,6 @@
   #start button { font-size:24px; padding:14px 34px; border-radius:40px; border:none; background:var(--yel); color:#222; font-weight:700; cursor:pointer; margin-top:16px; }
   #start p { max-width:720px; font-size:16px; color:#dcd3bf; }
 </style>
-</head>
-<body>
 <div id="app">
   <header>
     <h1>🎓 Havalandırma Tesisatı – Sesli Ders</h1>
@@ -65,7 +85,7 @@
     <div id="tray"></div>
     <div id="start">
       <div class="t" style="font-size:38px">Havalandırma Tesisatı Örnek Çözümleri</div>
-      <p>Beş örnek, bir öğretmenin tahtada anlattığı gibi adım adım ve sesli olarak işlenir. Doğal Türkçe ses için bu dosyayı <b>Microsoft Edge</b> ile açın (Emel / Ahmet sesleri). Ses bulunamazsa alt yazılar okunma süresine göre ilerler.</p>
+      <p>Beş örnek, bir öğretmenin tahtada anlattığı gibi adım adım ve sesli olarak işlenir. Anlatım cihazın kendi Türkçe sesiyle yapılır (bilgisayarda en doğal ses için <b>Microsoft Edge</b>). Telefonda sessiz modu kapatın. Türkçe ses bulunamazsa alt yazılar okuma süresine göre ilerler.</p>
       <p>Kısayollar: <b>Boşluk</b> oynat/duraklat · <b>→ / ←</b> sonraki/önceki adım · Üstteki düğmelerle istediğiniz örneğe geçebilirsiniz.</p>
       <button id="go">▶ Derse Başla</button>
     </div>
@@ -505,5 +525,5 @@ document.addEventListener('keydown', e => {
 });
 buildMenu(); goto(0, 0, 0);
 </script>
-</body>
+
 </html>
