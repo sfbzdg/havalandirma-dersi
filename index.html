@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Havalandırma Tesisatı – Sesli Ders</title>
+<style>
+  :root { --board:#1e3a2c; --chalk:#f4f1e8; --yel:#ffd84d; --pink:#ff9db0; --blue:#9fd3ff; --grn:#9be8a4; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:#14110e; color:var(--chalk); font-family: "Segoe UI", Calibri, Arial, sans-serif; }
+  #app { display:flex; flex-direction:column; height:100vh; max-width:1400px; margin:0 auto; padding:10px 14px; gap:8px; }
+  header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0 12px 0 0; font-weight:600; color:#e9dfc8; }
+  .lbtn { background:#3a2f25; color:#e9dfc8; border:1px solid #5a4a3a; border-radius:6px; padding:5px 10px; cursor:pointer; font-size:13px; }
+  .lbtn.act { background:var(--yel); color:#222; border-color:var(--yel); font-weight:700; }
+  #frame { flex:1; position:relative; border:14px solid #6b4a2e; border-radius:10px; box-shadow: inset 0 0 60px rgba(0,0,0,.55), 0 8px 30px rgba(0,0,0,.6);
+           background: radial-gradient(ellipse at 30% 20%, #2b4d3b 0%, var(--board) 55%, #16291f 100%); overflow:hidden; }
+  #stage { position:absolute; inset:0; padding:26px 38px 90px; overflow:auto; }
+  #tray { position:absolute; left:0; right:0; bottom:0; height:10px; background:#7a5636; }
+  #teacher { position:absolute; right:18px; bottom:16px; width:64px; height:64px; }
+  #teacher .mouth { transform-origin: 32px 44px; }
+  #teacher.talk .mouth { animation: talk .25s infinite alternate; }
+  @keyframes talk { from { transform: scaleY(.3);} to { transform: scaleY(1.2);} }
+  #sub { min-height:58px; background:#0d0b09; border:1px solid #3a2f25; border-radius:8px; padding:9px 14px; font-size:17px; line-height:1.45; color:#fff; }
+  #ctrl { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #ctrl button { background:#2c241c; color:#f0e6d0; border:1px solid #5a4a3a; border-radius:6px; padding:6px 12px; font-size:15px; cursor:pointer; }
+  #ctrl button:hover { background:#3d3226; }
+  #bar { flex:1; min-width:160px; height:8px; background:#2c241c; border-radius:4px; overflow:hidden; }
+  #bar i { display:block; height:100%; width:0; background:var(--yel); transition:width .4s; }
+  #ctrl select { background:#2c241c; color:#f0e6d0; border:1px solid #5a4a3a; border-radius:6px; padding:5px; }
+  #info { font-size:12px; color:#bba98c; }
+  /* board content */
+  .t { font-family: "Segoe Print", "Comic Sans MS", cursive; color:var(--yel); font-size:30px; margin:0 0 14px; }
+  .st { font-family: "Segoe Print", "Comic Sans MS", cursive; color:var(--blue); font-size:21px; margin:16px 0 8px; }
+  .p { font-size:21px; line-height:1.55; margin:6px 0; }
+  .eq { font-family: Cambria, "Times New Roman", serif; font-size:25px; margin:8px 0 8px 18px; color:#fff; }
+  .y { color:var(--yel); } .k { color:var(--pink); } .b { color:var(--blue); } .g { color:var(--grn); }
+  .box { display:inline-block; border:2px dashed var(--yel); border-radius:10px; padding:8px 16px; margin:10px 0; font-size:24px; }
+  .r { opacity:0; transform: translateY(10px); transition: opacity .7s, transform .7s; }
+  .r.on { opacity:1; transform:none; }
+  svg .r { transform:none; }
+  .hl { animation: pulse 1.2s ease-in-out 2; border-radius:6px; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,216,77,0);} 50% { box-shadow:0 0 0 6px rgba(255,216,77,.55); background:rgba(255,216,77,.12);} }
+  tr.hl td { background:rgba(255,216,77,.18); }
+  table.ct { border-collapse:collapse; margin:8px 0; font-size:18px; }
+  table.ct th, table.ct td { border:1.5px solid rgba(244,241,232,.55); padding:5px 10px; text-align:center; }
+  table.ct th { color:var(--blue); font-weight:600; }
+  table.sm { font-size:15px; } table.sm th, table.sm td { padding:4px 6px; }
+  .draw { stroke-dasharray:1; stroke-dashoffset:1; transition: stroke-dashoffset 1.8s ease; }
+  .draw.on { stroke-dashoffset:0; }
+  .cols { display:flex; gap:30px; align-items:flex-start; flex-wrap:wrap; }
+  #start { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(10,20,14,.82); z-index:5; text-align:center; padding:20px; }
+  #start button { font-size:24px; padding:14px 34px; border-radius:40px; border:none; background:var(--yel); color:#222; font-weight:700; cursor:pointer; margin-top:16px; }
+  #start p { max-width:720px; font-size:16px; color:#dcd3bf; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🎓 Havalandırma Tesisatı – Sesli Ders</h1>
+    <div id="lessons"></div>
+  </header>
+  <div id="frame">
+    <div id="stage"></div>
+    <svg id="teacher" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#f2c79b" stroke="#6b4a2e" stroke-width="2"/><path d="M6,26 Q32,-6 58,26 Q50,12 32,12 Q14,12 6,26z" fill="#4a3324"/><circle cx="22" cy="30" r="4" fill="#fff" stroke="#333"/><circle cx="42" cy="30" r="4" fill="#fff" stroke="#333"/><line x1="26" y1="30" x2="38" y2="30" stroke="#333"/><circle cx="22" cy="30" r="1.6" fill="#222"/><circle cx="42" cy="30" r="1.6" fill="#222"/><ellipse class="mouth" cx="32" cy="45" rx="7" ry="4" fill="#8a2f2f"/></svg>
+    <div id="tray"></div>
+    <div id="start">
+      <div class="t" style="font-size:38px">Havalandırma Tesisatı Örnek Çözümleri</div>
+      <p>Beş örnek, bir öğretmenin tahtada anlattığı gibi adım adım ve sesli olarak işlenir. Doğal Türkçe ses için bu dosyayı <b>Microsoft Edge</b> ile açın (Emel / Ahmet sesleri). Ses bulunamazsa alt yazılar okunma süresine göre ilerler.</p>
+      <p>Kısayollar: <b>Boşluk</b> oynat/duraklat · <b>→ / ←</b> sonraki/önceki adım · Üstteki düğmelerle istediğiniz örneğe geçebilirsiniz.</p>
+      <button id="go">▶ Derse Başla</button>
+    </div>
+  </div>
+  <div id="sub">…</div>
+  <div id="ctrl">
+    <button id="prev" title="Önceki adım">⏮</button>
+    <button id="play" title="Oynat / Duraklat">▶</button>
+    <button id="next" title="Sonraki adım">⏭</button>
+    <div id="bar"><i></i></div>
+    <label style="font-size:13px">Hız <select id="rate"><option value="0.85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select></label>
+    <label style="font-size:13px">Ses <select id="voice"></select></label>
+    <span id="info"></span>
+  </div>
+</div>
+
+<script>
+/* ===================== DERS İÇERİĞİ ===================== */
+const LESSONS = [
+/* ---------- ÖRNEK 1 ---------- */
+{ name: "1 · VRF Taze Hava (s.8)", scenes: [
+ { html: `<div class="t">Örnek 1 – Fabrika İdari Binası (VRF)</div>
+   <div class="p r" id="a1">Isıtma ve soğutma <span class="y">VRF</span> sistemle yapılıyor. Taze hava debisini bulacağız.</div>
+   <table class="ct r" id="a2"><tr><th>Mahal</th><th>Alan</th><th>Kişi</th></tr>
+   <tr><td>Ofis-1</td><td>25 m²</td><td>3</td></tr><tr><td>Ofis-2</td><td>50 m²</td><td>8</td></tr>
+   <tr><td>Ofis-3</td><td>50 m²</td><td>3</td></tr><tr><td>Dinlenme Odası</td><td>20 m²</td><td>4</td></tr></table>`,
+   steps: [
+    { say: "Merhaba arkadaşlar. Bugün havalandırma tesisatı kursundaki örnekleri birlikte, adım adım çözeceğiz. İlk örneğimiz bir fabrikanın idari binası.", show: [] },
+    { say: "Binanın ısıtması ve soğutması VRF sistemle yapılıyor. Bizden istenen, bu bina için gerekli taze hava debisini bulmak.", show: ["a1"] },
+    { say: "Elimizde dört mahal var. Ofis bir, yirmi beş metrekare ve üç kişi. Ofis iki, elli metrekare ve sekiz kişi. Ofis üç, elli metrekare ve üç kişi. Dinlenme odası ise yirmi metrekare ve dört kişilik.", show: ["a2"] } ] },
+ { html: `<div class="t">1. adım: Sistemi tanıyalım</div>
+   <div class="p r" id="b1">VRF iç üniteleri odadaki havayı <span class="k">sadece döndürür</span>; dışarıdan hava almaz.</div>
+   <div class="p r" id="b2">Taze hava ayrı bir <span class="y">%100 taze havalı</span> cihazla verilir (ısı geri kazanımlı ünite).</div>
+   <div class="p r" id="b3">Birden çok mahal olduğu için:</div>
+   <div class="eq r" id="b4"><span class="y">V<sub>ot</sub> = Σ V<sub>oz</sub></span> &nbsp;(mahallerin toplamı)</div>`,
+   steps: [
+    { say: "Önce sistemi anlayalım. VRF iç üniteleri odadaki havayı sadece döndürür, yani dışarıdan taze hava getirmez.", show: ["b1"] },
+    { say: "Bu yüzden taze hava, ayrı bir yüzde yüz taze havalı cihazla verilir. Genellikle bu, ısı geri kazanımlı bir havalandırma ünitesidir.", show: ["b2"] },
+    { say: "Sistem birden çok mahale hizmet ettiği için, toplam taze hava, her mahalin dış hava miktarlarının toplamıdır. V o t eşittir, toplam V o z.", show: ["b3","b4"] } ] },
+ { html: `<div class="t">2. adım: Tablo 6-1'den katsayılar</div>
+   <table class="ct r" id="c1"><tr><th>Ofis Binaları</th><th>R<sub>p</sub> [l/s·kişi]</th><th>R<sub>a</sub> [l/s·m²]</th></tr>
+   <tr id="c2"><td>Ofisler</td><td class="y">2,5</td><td class="y">0,3</td></tr>
+   <tr id="c3"><td>Dinlenme Odaları</td><td class="y">2,5</td><td class="y">0,6</td></tr></table>
+   <div class="eq r" id="c4">V<sub>bz</sub> = <span class="b">R<sub>p</sub></span>·P<sub>z</sub> + <span class="b">R<sub>a</sub></span>·A<sub>z</sub></div>
+   <div class="p r" id="c5"><span class="b">R<sub>p</sub></span>: kişi başına hava &nbsp;·&nbsp; <span class="b">R<sub>a</sub></span>: metrekare başına hava</div>`,
+   steps: [
+    { say: "Şimdi Tablo altı bir'e gidiyoruz ve Ofis Binaları başlığını buluyoruz.", show: ["c1"] },
+    { say: "Ofisler için kişi başına iki virgül beş litre bölü saniye, metrekare başına ise sıfır virgül üç litre bölü saniye hava gerekir.", show: [], hl: "c2" },
+    { say: "Dinlenme odalarında kişi başına değer yine iki virgül beş, ama alan başına değer daha yüksek: sıfır virgül altı.", show: [], hl: "c3" },
+    { say: "Formülümüz şu: solunum bölgesi hava miktarı, kişi katsayısı çarpı kişi sayısı, artı alan katsayısı çarpı alandır. Yani hem insanlardan hem de mekandan gelen kirliliği karşılıyoruz.", show: ["c4","c5"] } ] },
+ { html: `<div class="t">3. adım: Her mahal için V<sub>bz</sub></div>
+   <table class="ct"><tr><th>Mahal</th><th>R<sub>p</sub>·P<sub>z</sub></th><th>R<sub>a</sub>·A<sub>z</sub></th><th>V<sub>bz</sub> [l/s]</th></tr>
+   <tr class="r" id="d1"><td>Ofis-1</td><td>2,5×3 = 7,5</td><td>0,3×25 = 7,5</td><td class="y">15,0</td></tr>
+   <tr class="r" id="d2"><td>Ofis-2</td><td>2,5×8 = 20</td><td>0,3×50 = 15</td><td class="y">35,0</td></tr>
+   <tr class="r" id="d3"><td>Ofis-3</td><td>2,5×3 = 7,5</td><td>0,3×50 = 15</td><td class="y">22,5</td></tr>
+   <tr class="r" id="d4"><td>Dinlenme</td><td>2,5×4 = 10</td><td>0,6×20 = 12</td><td class="y">22,0</td></tr>
+   <tr class="r" id="d5"><td><b>Toplam</b></td><td>45</td><td>49,5</td><td class="y"><b>94,5</b></td></tr></table>`,
+   steps: [
+    { say: "Şimdi hesaplayalım. Ofis bir: iki virgül beş çarpı üç kişi, yedi virgül beş. Sıfır virgül üç çarpı yirmi beş metrekare, yine yedi virgül beş. Toplam on beş litre bölü saniye.", show: ["d1"] },
+    { say: "Ofis iki: iki virgül beş çarpı sekiz, yirmi. Sıfır virgül üç çarpı elli, on beş. Toplam otuz beş.", show: ["d2"] },
+    { say: "Ofis üç: yedi virgül beş artı on beş, yirmi iki virgül beş litre bölü saniye.", show: ["d3"] },
+    { say: "Dinlenme odası: iki virgül beş çarpı dört, on. Sıfır virgül altı çarpı yirmi, on iki. Toplam yirmi iki.", show: ["d4"] },
+    { say: "Hepsini toplarsak doksan dört virgül beş litre bölü saniye buluruz. Ama dikkat, henüz bitmedi. Havanın odaya ne kadar verimli dağıldığını da hesaba katmalıyız.", show: ["d5"] } ] },
+ { html: `<div class="t">4. adım: Hava dağılım verimliliği E<sub>z</sub></div>
+   <div class="p r" id="e1">Tablo 6-2: tavandan <span class="b">soğuk</span> hava → E<sub>z</sub> = 1,0 &nbsp;|&nbsp; tavandan <span class="k">ılık</span> hava, tavandan emiş → E<sub>z</sub> = <span class="y">0,8</span></div>
+   <div class="p r" id="e2">VRF kışın ısıtma da yapıyor → kötü durum: <span class="y">E<sub>z</sub> = 0,8</span></div>
+   <div class="eq r" id="e3">V<sub>ot</sub> = Σ V<sub>bz</sub> / E<sub>z</sub> = 94,5 / 0,8 = <span class="y">118,1 l/s</span></div>
+   <div class="eq r" id="e4">118,1 × 3,6 = <span class="y">425 m³/h</span></div>
+   <div class="box r" id="e5">✔ Taze hava ≈ <b>425 m³/h</b> → ~450 m³/h ısı geri kazanımlı ünite</div>`,
+   steps: [
+    { say: "Tablo altı iki'ye bakalım. Tavandan soğuk hava üflersek verim bir'dir. Ama tavandan ılık hava üflenip yine tavandan emilirse, sıcak hava yukarıda kalır ve verim sıfır virgül sekize düşer.", show: ["e1"] },
+    { say: "VRF kışın ısıtma da yaptığı için kötü durumu, yani sıfır virgül sekizi esas alıyoruz. Tasarımda her zaman en kötü durumu düşünürüz.", show: ["e2"] },
+    { say: "Doksan dört virgül beşi sıfır virgül sekize bölersek yüz on sekiz virgül bir litre bölü saniye buluruz.", show: ["e3"] },
+    { say: "Metreküp bölü saate çevirmek için üç virgül altı ile çarpıyoruz: yaklaşık dört yüz yirmi beş metreküp bölü saat.", show: ["e4"] },
+    { say: "Sonuç: bu bina için yaklaşık dört yüz yirmi beş metreküp bölü saat taze hava gerekir. Pratikte dört yüz elli metreküplük bir ısı geri kazanım cihazı seçeriz. Birinci örnek bu kadar.", show: ["e5"] } ] }
+]},
+/* ---------- ÖRNEK 2 ---------- */
+{ name: "2 · Restoran (s.9)", scenes: [
+ { html: `<div class="t">Örnek 2 – Restoran (Klima Santrali)</div>
+   <div class="p r" id="a1">Alan: <span class="y">450 m²</span> · Kişi: <span class="y">250</span> · Santral debisi: <span class="y">13.500 m³/h</span></div>
+   <div class="p r" id="a2">Santral <span class="k">karışım havalı</span>: dönüş havası + taze hava birlikte üflenir.</div>
+   <div class="eq r" id="a3">V<sub>ou</sub> → Z<sub>p</sub> = V<sub>ou</sub>/V<sub>pz</sub> → E<sub>v</sub> → V<sub>ot</sub> = V<sub>ou</sub>/E<sub>v</sub></div>`,
+   steps: [
+    { say: "İkinci örneğimiz bir restoran. Taban alanı dört yüz elli metrekare, iki yüz elli kişilik. Klima santralinin toplam debisi on üç bin beş yüz metreküp bölü saat.", show: ["a1"] },
+    { say: "Bu sefer santral karışım havalı çalışıyor. Yani içeriden dönen hava ile dışarıdan gelen taze hava karıştırılıp üfleniyor.", show: ["a2"] },
+    { say: "Karışım havalı sistemlerde yol haritamız şöyle: önce dış hava ihtiyacını, sonra taze hava oranını, sonra sistem verimini, en son da santrale alınacak taze havayı buluyoruz.", show: ["a3"] } ] },
+ { html: `<div class="t">1. adım: Dış hava ihtiyacı</div>
+   <div class="p r" id="b1">Tablo 6-1 → Restoran / Yemek Salonu: R<sub>p</sub> = <span class="y">3,8</span> l/s·kişi, R<sub>a</sub> = <span class="y">0,9</span> l/s·m²</div>
+   <div class="eq r" id="b2">V<sub>ou</sub> = 3,8 × 250 + 0,9 × 450</div>
+   <div class="eq r" id="b3">V<sub>ou</sub> = 950 + 405 = <span class="y">1.355 l/s</span></div>`,
+   steps: [
+    { say: "Tablo altı bir'de Yiyecek İçecek Servisi başlığına gidiyoruz. Restoran için kişi başı üç virgül sekiz, metrekare başı sıfır virgül dokuz litre bölü saniye.", show: ["b1"] },
+    { say: "Üç virgül sekiz çarpı iki yüz elli kişi, artı sıfır virgül dokuz çarpı dört yüz elli metrekare.", show: ["b2"] },
+    { say: "Dokuz yüz elli artı dört yüz beş: bin üç yüz elli beş litre bölü saniye dış hava gerekiyor.", show: ["b3"] } ] },
+ { html: `<div class="t">2. adım: Taze hava oranı Z<sub>p</sub></div>
+   <div class="eq r" id="c1">V<sub>pz</sub> = 13.500 / 3,6 = <span class="b">3.750 l/s</span></div>
+   <div class="eq r" id="c2">Z<sub>p</sub> = 1.355 / 3.750 = <span class="y">0,361</span></div>
+   <div class="st r" id="c3">Tablo 6-3</div>
+   <table class="ct r" id="c4"><tr><th>Max Z<sub>p</sub></th><th>E<sub>v</sub></th></tr>
+   <tr><td>≤ 0,15</td><td>1,0</td></tr><tr><td>≤ 0,25</td><td>0,9</td></tr><tr><td>≤ 0,35</td><td>0,8</td></tr>
+   <tr id="c5"><td>≤ 0,45</td><td>0,7</td></tr><tr><td>≤ 0,55</td><td>0,6</td></tr></table>`,
+   steps: [
+    { say: "Santralin toplam debisini litre bölü saniyeye çevirelim: on üç bin beş yüz bölü üç virgül altı, üç bin yedi yüz elli.", show: ["c1"] },
+    { say: "Taze hava oranı: bin üç yüz elli beş bölü üç bin yedi yüz elli, yaklaşık sıfır virgül otuz altı.", show: ["c2"] },
+    { say: "Şimdi Tablo altı üç'e bakıyoruz. Sıfır virgül otuz altı, sıfır virgül otuz beşi aştığı için bir alt satıra geçiyoruz.", show: ["c3","c4"] },
+    { say: "Sıfır virgül kırk beşe kadar olan satırda sistem verimi sıfır virgül yedi. Yani E v eşittir sıfır virgül yedi.", show: [], hl: "c5" } ] },
+ { html: `<div class="t">3. adım: Santrale alınacak taze hava</div>
+   <div class="eq r" id="d1">V<sub>ot</sub> = V<sub>ou</sub> / E<sub>v</sub> = 1.355 / 0,7 = <span class="y">1.936 l/s</span></div>
+   <div class="eq r" id="d2">1.936 × 3,6 ≈ <span class="y">6.970 m³/h</span> &nbsp;→ 6.970 / 13.500 ≈ <span class="k">%52</span></div>
+   <div class="box r" id="d3">✔ Taze hava ≈ <b>7.000 m³/h</b>, dönüş ≈ 6.500 m³/h</div>
+   <div class="p r" id="d4" style="font-size:17px;color:#cfc6b0">Not: Enterpolasyon yapılırsa E<sub>v</sub> ≈ 0,79 → ≈ 6.180 m³/h</div>`,
+   steps: [
+    { say: "Bin üç yüz elli beşi sıfır virgül yediye bölüyoruz: bin dokuz yüz otuz altı litre bölü saniye.", show: ["d1"] },
+    { say: "Bu da yaklaşık altı bin dokuz yüz yetmiş metreküp bölü saat eder. Yani santral havasının yaklaşık yüzde elli ikisi taze hava olmalı.", show: ["d2"] },
+    { say: "Sonuç olarak santrale yaklaşık yedi bin metreküp taze hava alınır, geri kalan altı bin beş yüz metreküp kadarı dönüş havasıdır.", show: ["d3"] },
+    { say: "Küçük bir not: tabloda kademe yerine ara değer hesabı yaparsanız sonuç altı bin yüz seksen metreküp civarında çıkar. Kurs yönteminde kademeli değeri kullanıyoruz.", show: ["d4"] } ] }
+]},
+/* ---------- ÖRNEK 3 ---------- */
+{ name: "3 · Pürüzlülük (s.16)", scenes: [
+ { html: `<div class="t">Örnek 3 – Sürtünmeyi pürüzlülüğe göre düzeltme</div>
+   <div class="p r" id="a1">Ø<span class="y">500</span> mm kanal · V = <span class="y">5 m/s</span> · R = <span class="y">1 Pa/m</span> (galvaniz sac, yeni kanal diyagramı)</div>
+   <div class="p r" id="a2">Kanal yüzeyi daha pürüzlü olursa sürtünme <span class="k">artar</span>. Ne kadar? → Düzeltme faktörü ile.</div>
+   <div class="eq r" id="a3">R<sub>gerçek</sub> = R<sub>diyagram</sub> × <span class="y">düzeltme faktörü</span></div>`,
+   steps: [
+    { say: "Üçüncü örneğimiz kısa ama önemli bir konu. Beş yüz milimetre çapında bir kanaldan saniyede beş metre hızla hava geçiyor. Diyagramdan okunan sürtünme kaybı metre başına bir paskal.", show: ["a1"] },
+    { say: "Ama bu diyagram galvaniz sac için hazırlanmıştır. Kanal içi daha pürüzlü olursa, örneğin fiberglas kaplıysa, sürtünme artar.", show: ["a2"] },
+    { say: "Bu artışı düzeltme faktörüyle buluruz. Diyagramdan okuduğumuz değeri bu faktörle çarparız.", show: ["a3"] } ] },
+ { html: `<div class="t">Diyagramı okuyalım</div>
+   <div class="cols"><svg width="560" height="360" viewBox="0 0 560 360">
+     <line x1="60" y1="20" x2="60" y2="320" stroke="#f4f1e8" stroke-width="2"/><line x1="60" y1="320" x2="540" y2="320" stroke="#f4f1e8" stroke-width="2"/>
+     <text x="300" y="350" fill="#9fd3ff" font-size="15" text-anchor="middle">Hız (m/s) – logaritmik</text>
+     <text x="18" y="170" fill="#9fd3ff" font-size="15" transform="rotate(-90 18 170)" text-anchor="middle">Düzeltme faktörü</text>
+     <g fill="#cfc6b0" font-size="13"><text x="45" y="305" text-anchor="end">1,0</text><text x="45" y="205" text-anchor="end">1,4</text><text x="45" y="105" text-anchor="end">1,8</text><text x="45" y="55" text-anchor="end">2,0</text></g>
+     <g stroke="rgba(244,241,232,.15)"><line x1="60" y1="300" x2="540" y2="300"/><line x1="60" y1="200" x2="540" y2="200"/><line x1="60" y1="100" x2="540" y2="100"/></g>
+     <path class="draw" pathLength="1" d="M60,300 C200,300 400,300 540,302" stroke="#f4f1e8" stroke-width="2.5" fill="none"/>
+     <path class="draw" pathLength="1" d="M60,272 C200,250 330,210 540,170" stroke="#9be8a4" stroke-width="3" fill="none"/>
+     <path class="draw" pathLength="1" d="M60,232 C200,170 330,100 540,60" stroke="#ff9db0" stroke-width="3" fill="none"/>
+     <text x="470" y="295" fill="#f4f1e8" font-size="13">galvaniz (1,0)</text>
+     <text x="440" y="165" fill="#9be8a4" font-size="13">orta pürüzlü 500</text>
+     <text x="420" y="55" fill="#ff9db0" font-size="13">pürüzlü 500</text>
+     <g class="r" id="v1"><line x1="300" y1="320" x2="300" y2="40" stroke="#ffd84d" stroke-width="2" stroke-dasharray="6,5"/><text x="300" y="338" fill="#ffd84d" font-size="14" text-anchor="middle">5 m/s</text></g>
+     <g class="r" id="v2"><circle cx="300" cy="207" r="7" fill="#9be8a4"/><line x1="60" y1="207" x2="300" y2="207" stroke="#9be8a4" stroke-dasharray="4,4"/><text x="70" y="225" fill="#9be8a4" font-size="16">≈ 1,37</text></g>
+     <g class="r" id="v3"><circle cx="300" cy="82" r="7" fill="#ff9db0"/><line x1="60" y1="82" x2="300" y2="82" stroke="#ff9db0" stroke-dasharray="4,4"/><text x="70" y="76" fill="#ff9db0" font-size="16">≈ 1,87</text></g>
+   </svg>
+   <div><div class="eq r" id="w1">Orta pürüzlü:<br>1 × 1,37 = <span class="g">1,37 Pa/m</span></div>
+   <div class="eq r" id="w2">Pürüzlü:<br>1 × 1,87 = <span class="k">1,87 Pa/m</span></div>
+   <div class="p r" id="w3" style="font-size:17px">Kontrol (Colebrook): f oranları<br>0,0241/0,0174 = 1,37 ✓<br>0,0328/0,0174 = 1,87 ✓</div></div></div>`,
+   onEnter: () => document.querySelectorAll('.draw').forEach(e => e.classList.add('on')),
+   steps: [
+    { say: "Diyagramda yatay eksen hız, düşey eksen düzeltme faktörü. Her pürüzlülük sınıfı için, kanal çapına göre ayrı eğriler var.", show: [] },
+    { say: "Hız ekseninde saniyede beş metreyi buluyoruz ve dik olarak yukarı çıkıyoruz.", show: ["v1"] },
+    { say: "Orta pürüzlü grubundaki beş yüz milimetre eğrisini kestiğimiz yerde düzeltme faktörü yaklaşık bir virgül otuz yedi.", show: ["v2"] },
+    { say: "Pürüzlü grubundaki beş yüz milimetre eğrisinde ise yaklaşık bir virgül seksen yedi okuyoruz.", show: ["v3"] },
+    { say: "Bir paskal bölü metreyi bu değerlerle çarparız. Orta pürüzlü yüzeyde bir virgül otuz yedi, pürüzlü yüzeyde bir virgül seksen yedi paskal bölü metre.", show: ["w1","w2"] },
+    { say: "Bu değerleri Colebrook denklemiyle de kontrol ettim, sonuçlar aynı çıkıyor. Yani pürüzlü kanalda kayıp neredeyse iki katına çıkıyor. Kanal malzemesi seçerken bunu unutmayın.", show: ["w3"] } ] }
+]},
+/* ---------- ÖRNEK 4: PROJE-1 ---------- */
+{ name: "4 · Proje-1 Eş Sürtünme (s.19-23)", scenes: [
+ { html: `<div class="t">Örnek Proje 1 – Döküm atölyesi egzozu</div>
+   <div class="p r" id="a1">6 enjeksiyon makinası · Yöntem: <span class="y">Eş Sürtünme Kaybı</span></div>
+   <div class="p r" id="a2">Her makinada iki emiş: <span class="b">davlumbaz 1.250 m³/h</span> + <span class="b">lokal emiş 750 m³/h</span> = <span class="y">2.000 m³/h</span></div>
+   <div class="eq r" id="a3">Q<sub>toplam</sub> = 6 × 2.000 = <span class="y">12.000 m³/h</span></div>
+   <div class="p r" id="a4">Yöntemin fikri: <span class="y">her metrede aynı sürtünme kaybı</span> (R = sabit) olacak şekilde kanal çaplarını seçmek.</div>`,
+   steps: [
+    { say: "Şimdi daha kapsamlı bir projeye geçiyoruz. Altı enjeksiyon makinası bulunan bir alüminyum döküm atölyesinin egzoz sistemini, eş sürtünme kaybı yöntemiyle tasarlayacağız.", show: ["a1"] },
+    { say: "İzometriyi incelediğimizde her makinada iki emiş noktası görüyoruz: makinanın üzerinde bin iki yüz elli metreküplük bir davlumbaz, uçta da yedi yüz elli metreküplük bir lokal emiş ağzı. Makina başına iki bin metreküp eder.", show: ["a2"] },
+    { say: "Altı makina olduğuna göre fan on iki bin metreküp bölü saat hava çekecek.", show: ["a3"] },
+    { say: "Eş sürtünme yönteminin fikri şu: metre başına sürtünme kaybını sabit seçeriz ve her parçanın boyutunu bu sabit değere göre belirleriz.", show: ["a4"] } ] },
+ { html: `<div class="t">1. adım: Kritik devre ve numaralandırma</div>
+   <svg width="100%" viewBox="0 0 1000 330" style="max-width:1050px">
+    <rect x="880" y="20" width="90" height="56" fill="#2d5a44" stroke="#ffd84d" stroke-width="2"/><text x="925" y="54" text-anchor="middle" fill="#ffd84d" font-size="18" font-weight="700">FAN</text>
+    <polyline class="draw" pathLength="1" points="300,300 200,300 200,260 120,260 120,175 120,120 690,120 800,120 800,48 880,48" fill="none" stroke="#f4f1e8" stroke-width="6"/>
+    <g stroke="#f4f1e8" stroke-width="3" class="r" id="br"><line x1="690" y1="120" x2="690" y2="180"/><line x1="570" y1="120" x2="570" y2="180"/><line x1="450" y1="120" x2="450" y2="180"/><line x1="330" y1="120" x2="330" y2="180"/><line x1="210" y1="120" x2="210" y2="180"/><line x1="120" y1="175" x2="60" y2="175"/><rect x="22" y="160" width="38" height="30" fill="none" stroke="#ff9db0" stroke-width="2"/></g>
+    <g class="r" id="lb" fill="#cfc6b0" font-size="13"><text x="690" y="198" text-anchor="middle">M1</text><text x="570" y="198" text-anchor="middle">M2</text><text x="450" y="198" text-anchor="middle">M3</text><text x="330" y="198" text-anchor="middle">M4</text><text x="210" y="198" text-anchor="middle">M5</text><text x="40" y="210" text-anchor="middle" fill="#ff9db0">davlumbaz</text><text x="310" y="304" fill="#9fd3ff">← 750 m³/h</text></g>
+    <g class="r" id="nm" font-size="16" font-weight="700" fill="#ffd84d">
+     <text x="150" y="240">①</text><text x="150" y="108">②</text><text x="262" y="108">③</text><text x="382" y="108">④</text><text x="502" y="108">⑤</text><text x="622" y="108">⑥</text><text x="740" y="108">⑦</text></g>
+    <g class="r" id="ln" font-size="13" fill="#9be8a4"><text x="128" y="225">11 m</text><text x="150" y="142">3+8 m</text><text x="262" y="142">8 m</text><text x="382" y="142">8 m</text><text x="502" y="142">8 m</text><text x="622" y="142">8 m</text><text x="725" y="142">5+8 m</text></g>
+   </svg>
+   <table class="ct sm r" id="tq"><tr><th>Parça</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+   <tr><th>Q [m³/h]</th><td>750</td><td>2.000</td><td>4.000</td><td>6.000</td><td>8.000</td><td>10.000</td><td>12.000</td></tr></table>`,
+   steps: [
+    { say: "İlk iş kritik devreyi bulmak. Kritik devre, fana en uzak olan ve en çok basınç kaybı olan yoldur. Burada en sondaki makinanın lokal emiş ağzından başlayıp fana kadar gidiyoruz.", show: [], fn: () => document.querySelectorAll('.draw').forEach(e => e.classList.add('on')) },
+    { say: "Diğer makinaların branşmanları ana kanala sırayla bağlanıyor. Son makinada davlumbaz da ana hatta bir T ile katılıyor.", show: ["br","lb"] },
+    { say: "Debinin değiştiği her noktada yeni bir parça numarası veriyoruz. Yedi parça elde ediyoruz.", show: ["nm"] },
+    { say: "Uzunlukları izometriden okuyoruz. Birinci parça üç artı iki artı altı, on bir metre. İkinci parça üç artı sekiz, on bir metre. Sonraki dört parça sekizer metre. Yedinci parça beş artı sekiz, on üç metre.", show: ["ln"] },
+    { say: "Debiler de her birleşimde iki bin metreküp artıyor: yedi yüz elli, iki bin, dört bin, altı bin, sekiz bin, on bin ve on iki bin.", show: ["tq"] } ] },
+ { html: `<div class="t">2. adım: Birim sürtünme kaybını seç</div>
+   <div class="p r" id="b1">Konfor: 0,6–0,8 Pa/m · Endüstriyel: <span class="y">≥ 1 Pa/m</span></div>
+   <div class="eq r" id="b2">Seçim: <span class="y">R = 1,0 Pa/m</span></div>
+   <div class="p r" id="b3">Kontrol: ana kanalda ≈ 7,6 m/s (tavsiye 7–12 m/s) ✓ · tali kanalda 4–5 m/s</div>
+   <div class="st r" id="b4">Her parça için sıra:</div>
+   <div class="p r" id="b5">① Q ve R ile diyagramdan <span class="b">geçici çap ve hız</span> → ② <span class="b">a × b</span> seç → ③ <span class="b">eşdeğer çap</span> → ④ <span class="b">hakiki hız</span> ve R → ⑤ <span class="b">L·R + Z</span></div>`,
+   steps: [
+    { say: "Şimdi birim sürtünme kaybını seçiyoruz. Konfor uygulamalarında sıfır virgül altı ile sıfır virgül sekiz arası seçilir, endüstriyel uygulamalarda bir ve üzeri.", show: ["b1"] },
+    { say: "Bu bir döküm atölyesi, yani endüstriyel. Metre başına bir paskal seçiyoruz.", show: ["b2"] },
+    { say: "Bu seçimle ana kanaldaki hız saniyede yedi virgül altı metre civarında çıkıyor. Endüstriyel tavsiye aralığı yedi ile on iki arası olduğu için uygun.", show: ["b3"] },
+    { say: "Her parça için şu sırayı izleyeceğiz: diyagramdan geçici çap ve hız, sonra dikdörtgen kanal ölçüsü, eşdeğer çap, hakiki hız, en son da sürtünme ve özel direnç kayıpları.", show: ["b4","b5"] } ] },
+ { html: `<div class="t">3. adım: Parça 1'i birlikte çözelim</div>
+   <div class="eq r" id="c1">Q = 750 / 3,6 = <span class="y">208,3 l/s</span></div>
+   <div class="eq r" id="c2">Diyagram (208 l/s, 1 Pa/m) → D ≈ 245 mm, V ≈ 4,4 m/s → A ≈ 0,047 m²</div>
+   <div class="eq r" id="c3">Seçim <span class="y">250 × 200</span> → D<sub>e</sub> = 244 mm (tablo) → V = 0,2083/0,05 = <span class="y">4,17 m/s</span></div>
+   <div class="eq r" id="c4">R = 1,02 Pa/m → L·R = 11 × 1,02 = <span class="y">11,2 Pa</span></div>
+   <div class="eq r" id="c5">P<sub>d</sub> = 0,602 × 4,17² = <span class="y">10,5 Pa</span></div>
+   <div class="eq r" id="c6">C = emiş ağzı 0,50 + 2 dirsek × 0,21 = <span class="y">0,92</span> → Z = 0,92 × 10,5 = <span class="y">9,6 Pa</span></div>
+   <div class="box r" id="c7">ΔP<sub>1</sub> = 11,2 + 9,6 = <b>20,8 Pa</b></div>`,
+   steps: [
+    { say: "Birinci parçayla başlayalım. Yedi yüz elli metreküp bölü saat, üç virgül altıya bölünce iki yüz sekiz litre bölü saniye.", show: ["c1"] },
+    { say: "Sürtünme diyagramında, iki yüz sekiz litre ile bir paskal çizgisinin kesiştiği yerde çap yaklaşık iki yüz kırk beş milimetre, hız yaklaşık dört virgül dört metre bölü saniye. Buradan geçici kesit sıfır virgül sıfır kırk yedi metrekare.", show: ["c2"] },
+    { say: "Dikdörtgen kanal olarak iki yüz elliye iki yüz seçiyoruz. Eşdeğer çap tablosunda iki yüz kırk dört milimetre. Hakiki hız dört virgül on yedi metre bölü saniye.", show: ["c3"] },
+    { say: "Bu çapla diyagramdan sürtünme bir virgül sıfır iki paskal bölü metre. On bir metre ile çarpınca on bir virgül iki paskal sürtünme kaybı.", show: ["c4"] },
+    { say: "Dinamik basınç, sıfır virgül altı yüz iki çarpı hızın karesi: on virgül beş paskal.", show: ["c5"] },
+    { say: "Özel dirençler: emiş ağzı için sıfır virgül beş, iki adet doksan derece dirsek için ikişer sıfır virgül yirmi bir. Toplam katsayı sıfır virgül doksan iki. Dinamik basınçla çarpınca dokuz virgül altı paskal.", show: ["c6"] },
+    { say: "Birinci parçanın toplam kaybı yirmi virgül sekiz paskal. Diğer parçaları da aynı yolla hesaplıyoruz.", show: ["c7"] } ] },
+ { html: `<div class="t">4. adım: Çizelge (s.21)</div>
+   <table class="ct sm"><tr><th>No</th><th>Q</th><th>a×b</th><th>D<sub>e</sub></th><th>V</th><th>L</th><th>R</th><th>L·R</th><th>P<sub>d</sub></th><th>C</th><th>Z</th><th>Toplam</th></tr>
+   <tr class="r" id="r1"><td>1</td><td>750</td><td>250×200</td><td>244</td><td>4,17</td><td>11</td><td>1,02</td><td>11,2</td><td>10,5</td><td>0,92</td><td>9,6</td><td class="y">20,8</td></tr>
+   <tr class="r" id="r2"><td>2</td><td>2.000</td><td>450×250</td><td>363</td><td>4,94</td><td>11</td><td>0,89</td><td>9,7</td><td>14,7</td><td>0,21</td><td>3,1</td><td class="y">12,8</td></tr>
+   <tr class="r" id="r3"><td>3</td><td>4.000</td><td>550×350</td><td>477</td><td>5,77</td><td>8</td><td>0,84</td><td>6,7</td><td>20,1</td><td>0,14</td><td>2,8</td><td class="y">9,5</td></tr>
+   <tr class="r" id="r4"><td>4</td><td>6.000</td><td>600×400</td><td>533</td><td>6,94</td><td>8</td><td>1,03</td><td>8,2</td><td>29,0</td><td>0,05</td><td>1,5</td><td class="y">9,7</td></tr>
+   <tr class="r" id="r5"><td>5</td><td>8.000</td><td>700×450</td><td>610</td><td>7,05</td><td>8</td><td>0,90</td><td>7,2</td><td>30,0</td><td>0,03</td><td>0,9</td><td class="y">8,1</td></tr>
+   <tr class="r" id="r6"><td>6</td><td>10.000</td><td>800×450</td><td>649</td><td>7,72</td><td>8</td><td>1,01</td><td>8,0</td><td>35,8</td><td>0</td><td>0</td><td class="y">8,0</td></tr>
+   <tr class="r" id="r7"><td>7</td><td>12.000</td><td>800×550</td><td>722</td><td>7,58</td><td>13</td><td>0,84</td><td>10,9</td><td>34,6</td><td>0,25</td><td>8,6</td><td class="y">19,5</td></tr>
+   <tr class="r" id="r8"><td colspan="11" style="text-align:left"><b>Kritik devre toplamı</b></td><td class="y"><b>88,4 Pa</b></td></tr></table>
+   <div class="p r" id="r9" style="font-size:18px">R hep ≈ 1 Pa/m civarında kalıyor → <span class="y">eş sürtünme</span>nin anlamı bu!</div>`,
+   steps: [
+    { say: "İşte çizelgemiz. Birinci parçayı az önce hesapladık: yirmi virgül sekiz paskal.", show: ["r1"] },
+    { say: "İkinci parça iki bin metreküp, dört yüz elliye iki yüz elli kanal. Burada köşe dirseği var. Toplam on iki virgül sekiz paskal.", show: ["r2"] },
+    { say: "Üç, dört, beş ve altıncı parçalarda sadece birleşen T'lerin düz geçiş kayıpları var. Bu katsayılar ikinci PDF'teki ana kanal tablosundan, alan oranları ve debi oranlarıyla okunuyor ve oldukça küçük.", show: ["r3","r4","r5","r6"] },
+    { say: "Yedinci parça fana bağlanıyor. Burada bir dirsek ve fan emişine geçiş parçası var. On dokuz virgül beş paskal.", show: ["r7"] },
+    { say: "Hepsini topladığımızda kritik devrenin kaybı seksen sekiz virgül dört paskal.", show: ["r8"] },
+    { say: "Dikkat ederseniz R sütunu hep bir civarında. Eş sürtünme yönteminin anlamı tam olarak bu. Küçük farklar, kanal ölçülerini standart değerlere yuvarlamamızdan geliyor.", show: ["r9"] } ] },
+ { html: `<div class="t">5. adım: Fan seçimi ve dengeleme</div>
+   <div class="eq r" id="d1">ΔP<sub>kanal</sub> = 88,4 Pa</div>
+   <div class="eq r" id="d2">+ fan çıkış kaybı ≈ 35 Pa → ≈ 124 Pa → +%15 emniyet ≈ 143 Pa</div>
+   <div class="box r" id="d3">✔ Fan: <b>12.000 m³/h – 150 Pa</b></div>
+   <div class="p r" id="d4">Davlumbaz kolu: 67,6 + 5,1 = 72,7 Pa &lt; 88,4 Pa → aradaki <span class="k">≈ 16 Pa</span> <span class="y">ayar damperi</span> ile kısılır.</div>`,
+   steps: [
+    { say: "Kanal kaybımız seksen sekiz virgül dört paskal.", show: ["d1"] },
+    { say: "Buna fan çıkışındaki serbest atış kaybını, yaklaşık otuz beş paskal ekliyoruz. Yüzde on beş emniyet payı ile yaklaşık yüz kırk üç paskal buluyoruz.", show: ["d2"] },
+    { say: "Fanımız on iki bin metreküp bölü saat debide, yaklaşık yüz elli paskal basınçla seçilir.", show: ["d3"] },
+    { say: "Son olarak dengeleme. Davlumbaz kolundan fana olan kayıp yetmiş iki virgül yedi paskal, kritik devreden daha az. Hava kolay yolu seçeceği için davlumbaz fazla çeker. Bunu önlemek için davlumbaz ve diğer branşmanlara ayar damperi koyarız. Birinci proje bu kadar.", show: ["d4"] } ] }
+]},
+/* ---------- ÖRNEK 5: PROJE-2 ---------- */
+{ name: "5 · Proje-2 Hız Düşümü (s.24-29)", scenes: [
+ { html: `<div class="t">Örnek Proje 2 – İdari bina, %100 taze hava</div>
+   <div class="p r" id="a1">4 katlı bina · Fan-coil ile ısıtma-soğutma · Çatıda <span class="y">%100 taze havalı klima santrali</span></div>
+   <div class="p r" id="a2">Normal kat: 8 oda × <span class="b">100</span> + toplantı 2 × <span class="b">150</span> = <span class="y">1.100 m³/h</span></div>
+   <div class="p r" id="a3">Zemin kat: sadece sekretarya → <span class="y">100 m³/h</span></div>
+   <div class="eq r" id="a4">Q = 3 × 1.100 + 100 = <span class="y">3.400 m³/h</span></div>
+   <div class="p r" id="a5">Yöntem: <span class="y">Hız düşümü</span> → hızları biz seçeriz, kesit ve R'yi buluruz.</div>`,
+   steps: [
+    { say: "Son örneğimiz dört katlı bir idari bina. Isıtma ve soğutma fan-coil cihazlarla yapılıyor. Havalandırma ise çatıdaki yüzde yüz taze havalı bir klima santralıyla sağlanacak.", show: ["a1"] },
+    { say: "Kat planında her odanın debisi yazılı. Sekiz oda yüzer metreküp, toplantı odasında iki menfez yüz ellişer metreküp. Bir normal kat bin yüz metreküp bölü saat.", show: ["a2"] },
+    { say: "Zemin katta sadece sekretarya var, yüz metreküp kabul ediyoruz.", show: ["a3"] },
+    { say: "Üç normal kat ve zemin katla birlikte santral debisi üç bin dört yüz metreküp bölü saat.", show: ["a4"] },
+    { say: "Bu kez yöntemimiz hız düşümü. Eş sürtünmede R'yi sabit tutuyorduk. Burada her parçadaki hızı biz seçiyoruz ve santralden uzaklaştıkça hızı kademeli düşürüyoruz. Kesiti ve sürtünmeyi buna göre buluyoruz.", show: ["a5"] } ] },
+ { html: `<div class="t">1. adım: Şema ve numaralandırma (s.26)</div>
+   <svg width="100%" viewBox="0 0 1000 420" style="max-width:1050px">
+     <rect x="20" y="20" width="110" height="38" fill="#2d5a44" stroke="#ffd84d" stroke-width="2"/><text x="75" y="44" text-anchor="middle" fill="#ffd84d" font-size="13" font-weight="700">SANTRAL</text>
+     <polyline class="draw" pathLength="1" points="130,40 200,40 200,300 280,300" fill="none" stroke="#f4f1e8" stroke-width="6"/>
+     <g class="r" id="fl" stroke="#f4f1e8" stroke-width="3"><line x1="200" y1="130" x2="270" y2="130"/><line x1="200" y1="215" x2="270" y2="215"/><line x1="200" y1="300" x2="200" y2="380"/><line x1="200" y1="380" x2="260" y2="380"/></g>
+     <g class="r" id="fn" fill="#cfc6b0" font-size="12"><text x="210" y="124">3.NK 1100</text><text x="210" y="209">2.NK 1100</text><text x="210" y="294">1.NK 1100</text><text x="210" y="398">Zemin 100</text></g>
+     <g class="r" id="n1" font-size="16" font-weight="700" fill="#ffd84d"><text x="160" y="95">①</text><text x="160" y="180">②</text><text x="160" y="262">③</text></g>
+     <polyline class="draw2" pathLength="1" points="358,300 600,300 600,60 480,60" fill="none" stroke="#f4f1e8" stroke-width="6" style="stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 2s"/>
+     <g class="r" id="ot" stroke="#f4f1e8" stroke-width="2.5"><line x1="600" y1="300" x2="600" y2="400"/><line x1="600" y1="78" x2="730" y2="78"/><line x1="600" y1="150" x2="730" y2="150"/><line x1="600" y1="170" x2="480" y2="170"/><line x1="600" y1="225" x2="730" y2="225"/><line x1="600" y1="242" x2="480" y2="242"/><line x1="600" y1="285" x2="730" y2="285"/><line x1="600" y1="345" x2="730" y2="345"/><line x1="600" y1="390" x2="480" y2="390"/><line x1="600" y1="400" x2="730" y2="400"/></g>
+     <g class="r" id="on" fill="#cfc6b0" font-size="12"><text x="420" y="56">Sekreter</text><text x="735" y="82">Gn.Md.Yrd.</text><text x="735" y="154">Müdür</text><text x="410" y="166">Toplantı 150</text><text x="735" y="229">Muhasebe</text><text x="410" y="238">Toplantı 150</text><text x="735" y="289">Ofis</text><text x="735" y="349">Ofis</text><text x="440" y="386">Ofis</text><text x="735" y="404">Sekreter</text></g>
+     <g class="r" id="n2" font-size="15" font-weight="700" fill="#ffd84d"><text x="440" y="292">④</text><text x="610" y="296">⑤</text><text x="610" y="265">⑥</text><text x="610" y="236">⑦</text><text x="610" y="200">⑧</text><text x="610" y="164">⑨</text><text x="610" y="115">⑩</text><text x="530" y="52">⑪</text></g>
+   </svg>`,
+   steps: [
+    { say: "Önce şemayı çiziyoruz. Santral çatıda. Hava düşey bir kolondan aşağı iniyor ve her katta bir T ile kata dağıtılıyor.", show: [], fn: () => document.querySelector('.draw').classList.add('on') },
+    { say: "Üçüncü, ikinci ve birinci normal katlara bin yüzer metreküp, zemin kata yüz metreküp gidiyor.", show: ["fl","fn"] },
+    { say: "Kolon parçaları: santralden üçüncü kata üç bin dört yüz, üçüncüden ikinciye iki bin üç yüz, ikinciden birinciye bin iki yüz metreküp. Bunlar bir, iki ve üç numaralı parçalar.", show: ["n1"] },
+    { say: "Kritik devre en uzaktaki birinci kattan geçer. Bu katta hava kolondan koridora geliyor, koridor kanalı da iki yöne ayrılıyor.", show: [], fn: () => { const p = document.querySelector('.draw2'); p.style.strokeDashoffset = 0; } },
+    { say: "Koridor boyunca her odaya bir branşman ayrılıyor.", show: ["ot","on"] },
+    { say: "Kritik hat en uzaktaki sekreter odasına gidiyor. Debinin değiştiği her noktadan sonra yeni numara veriyoruz: dörtten on bire kadar.", show: ["n2"] } ] },
+ { html: `<div class="t">2. adım: Hızları seç (s.13)</div>
+   <div class="p r" id="b1">Büro binası → ana kanal gürültü sınırı ≈ <span class="y">6 – 7,5 m/s</span>, branşmanlar 3 – 5 m/s</div>
+   <svg width="900" height="200" viewBox="0 0 900 200" class="r" id="b2">
+     <g font-size="13" fill="#cfc6b0" text-anchor="middle">
+     ${[6.0,5.5,5.0,4.5,4.0,3.8,3.5,3.3,3.0,2.8,2.5].map((v,i)=>`<rect x="${20+i*78}" y="${170-v*25}" width="50" height="${v*25}" fill="rgba(255,216,77,${0.25+v/10})"/><text x="${45+i*78}" y="${162-v*25}" fill="#ffd84d">${String(v).replace('.',',')}</text><text x="${45+i*78}" y="190">${i+1}</text>`).join('')}
+     </g></svg>
+   <div class="p r" id="b3">Santralden uzaklaştıkça hız <span class="y">kademeli olarak düşüyor</span> → gürültü azalır, basınç dengelenir.</div>`,
+   steps: [
+    { say: "Hız düşümü yönteminin kalbi hız seçimi. Tavsiye edilen hızlar tablosuna bakıyoruz. Büro binalarında ana kanal için gürültü sınırı saniyede altı ile yedi buçuk metre arası.", show: ["b1"] },
+    { say: "Santral çıkışında saniyede altı metre ile başlıyoruz ve her parçada hızı biraz düşürüyoruz: beş buçuk, beş, dört buçuk, dört ve sonunda odaya giden branşmanda iki buçuk.", show: ["b2"] },
+    { say: "Böylece santralden uzaklaştıkça hava yavaşlar. Odalara yakın yerde gürültü azalır ve basınçlar daha dengeli dağılır.", show: ["b3"] } ] },
+ { html: `<div class="t">3. adım: Parça 1'i birlikte çözelim</div>
+   <div class="eq r" id="c1">Q = 3.400/3,6 = <span class="y">944,4 l/s</span> · V<sub>seçilen</sub> = <span class="y">6,0 m/s</span></div>
+   <div class="eq r" id="c2">A = 0,9444 / 6,0 = <span class="y">0,157 m²</span> → seçim <span class="y">550 × 300</span> (A = 0,165 m²)</div>
+   <div class="eq r" id="c3">D<sub>e</sub> = 439 mm (tablo) · V<sub>hakiki</sub> = 0,9444/0,165 = <span class="y">5,72 m/s</span></div>
+   <div class="eq r" id="c4">Diyagram (944 l/s, 439 mm) → R = 0,93 Pa/m → L·R = 8 × 0,93 = <span class="y">7,4 Pa</span></div>
+   <div class="eq r" id="c5">P<sub>d</sub> = 0,602 × 5,72² = 19,7 Pa · Z = 0,21 × 19,7 = <span class="y">4,1 Pa</span></div>
+   <div class="box r" id="c6">ΔP<sub>1</sub> = 7,4 + 4,1 = <b>11,5 Pa</b></div>
+   <div class="p r" id="c7" style="font-size:18px">Farka dikkat: Eş sürtünmede <span class="b">R → çap</span>; hız düşümünde <span class="b">hız → çap → R</span></div>`,
+   steps: [
+    { say: "Birinci parça: üç bin dört yüz metreküp, yani dokuz yüz kırk dört litre bölü saniye. Seçtiğimiz hız saniyede altı metre.", show: ["c1"] },
+    { say: "Gereken kesit, debi bölü hız: sıfır virgül yüz elli yedi metrekare. Beş yüz elliye üç yüz kanal seçiyoruz, kesiti sıfır virgül yüz altmış beş.", show: ["c2"] },
+    { say: "Eşdeğer çap tablodan dört yüz otuz dokuz milimetre. Hakiki hız beş virgül yetmiş iki metre bölü saniye.", show: ["c3"] },
+    { say: "Şimdi sürtünme diyagramına debi ve eşdeğer çapla giriyoruz: sıfır virgül doksan üç paskal bölü metre. Sekiz metre ile çarpınca yedi virgül dört paskal.", show: ["c4"] },
+    { say: "Dinamik basınç on dokuz virgül yedi paskal. Bir dirsek var, katsayısı sıfır virgül yirmi bir. Özel direnç kaybı dört virgül bir paskal.", show: ["c5"] },
+    { say: "Birinci parçanın toplam kaybı on bir virgül beş paskal.", show: ["c6"] },
+    { say: "İki yöntem arasındaki farka dikkat edin. Eş sürtünmede R'den çapı buluyorduk. Hız düşümünde hızdan çapı, çaptan da R'yi buluyoruz.", show: ["c7"] } ] },
+ { html: `<div class="t">4. adım: Çizelge (s.27)</div>
+   <table class="ct sm"><tr><th>No</th><th>Q</th><th>V<sub>seç</sub></th><th>a×b</th><th>D<sub>e</sub></th><th>V</th><th>L</th><th>R</th><th>L·R</th><th>P<sub>d</sub></th><th>C</th><th>Z</th><th>Top.</th></tr>
+   <tr class="r" id="r1"><td>1</td><td>3.400</td><td>6,0</td><td>550×300</td><td>439</td><td>5,72</td><td>8,0</td><td>0,93</td><td>7,4</td><td>19,7</td><td>0,21</td><td>4,1</td><td class="y">11,5</td></tr>
+   <tr class="r" id="r2"><td>2</td><td>2.300</td><td>5,5</td><td>400×300</td><td>378</td><td>5,32</td><td>3,0</td><td>0,94</td><td>2,8</td><td>17,1</td><td>0,01</td><td>0,2</td><td class="y">3,0</td></tr>
+   <tr class="r" id="r3"><td>3</td><td>1.200</td><td>5,0</td><td>300×250</td><td>299</td><td>4,44</td><td>3,0</td><td>0,89</td><td>2,7</td><td>11,9</td><td>0,02</td><td>0,2</td><td class="y">2,9</td></tr>
+   <tr class="r" id="r4"><td>4</td><td>1.100</td><td>4,5</td><td>350×200</td><td>286</td><td>4,37</td><td>9,1</td><td>0,94</td><td>8,5</td><td>11,5</td><td>0,76</td><td>8,7</td><td class="y">17,3</td></tr>
+   <tr class="r" id="r5"><td>5</td><td>800</td><td>4,0</td><td>300×200</td><td>266</td><td>3,70</td><td>1,0</td><td>0,75</td><td>0,7</td><td>8,3</td><td>1,00</td><td>8,3</td><td class="y">9,0</td></tr>
+   <tr class="r" id="r6"><td>6</td><td>700</td><td>3,8</td><td>250×200</td><td>244</td><td>3,89</td><td>3,6</td><td>0,90</td><td>3,2</td><td>9,1</td><td>0</td><td>0</td><td class="y">3,2</td></tr>
+   <tr class="r" id="r7"><td>7</td><td>550</td><td>3,5</td><td>250×200</td><td>244</td><td>3,06</td><td>1,0</td><td>0,58</td><td>0,6</td><td>5,6</td><td>0,02</td><td>0,1</td><td class="y">0,7</td></tr>
+   <tr class="r" id="r8"><td>8</td><td>450</td><td>3,3</td><td>200×200</td><td>219</td><td>3,13</td><td>4,0</td><td>0,68</td><td>2,7</td><td>5,9</td><td>0</td><td>0</td><td class="y">2,7</td></tr>
+   <tr class="r" id="r9"><td>9</td><td>300</td><td>3,0</td><td>200×150</td><td>189</td><td>2,78</td><td>1,2</td><td>0,67</td><td>0,8</td><td>4,6</td><td>0,01</td><td>0</td><td class="y">0,8</td></tr>
+   <tr class="r" id="r10"><td>10</td><td>200</td><td>2,8</td><td>150×150</td><td>164</td><td>2,47</td><td>5,1</td><td>0,64</td><td>3,3</td><td>3,7</td><td>0,01</td><td>0</td><td class="y">3,3</td></tr>
+   <tr class="r" id="r11"><td>11</td><td>100</td><td>2,5</td><td>150×100</td><td>133</td><td>1,85</td><td>5,3</td><td>0,50</td><td>2,7</td><td>2,1</td><td>0,45</td><td>0,9</td><td class="y">3,6</td></tr>
+   <tr class="r" id="r12"><td colspan="12" style="text-align:left">Kanal toplamı 58,0 + difüzör 25 → <b>Kritik devre</b></td><td class="y"><b>83,0</b></td></tr></table>`,
+   steps: [
+    { say: "Çizelgeyi dolduruyoruz. Birinci parçayı birlikte hesapladık: on bir virgül beş paskal.", show: ["r1"] },
+    { say: "İkinci ve üçüncü parçalar kolonun devamı. Hızlar beş buçuk ve beş. Burada sadece T düz geçişleri var, kayıpları çok küçük.", show: ["r2","r3"] },
+    { say: "Dördüncü parça kolondan birinci kata çıkan bağlantı. Dokuz metre uzunluğunda, ayrıca bir T branşmanı ve bir dirsek var. Toplam katsayı sıfır virgül yetmiş altı, kayıp on yedi virgül üç paskal.", show: ["r4"] },
+    { say: "Beşinci parçada hava koridorda iki yöne ayrılıyor. Bu çatal T'nin katsayısı bir, yani dinamik basıncın tamamı kadar kayıp var.", show: ["r5"] },
+    { say: "Altıdan ona kadar koridor boyunca odalara hava veriliyor. Debi azaldıkça kanal küçülüyor ve hız düşüyor.", show: ["r6","r7","r8","r9","r10"] },
+    { say: "On birinci parça en uçtaki sekreter odası. Koridor sonu dirseği ve difüzöre iniş dirseğiyle birlikte üç virgül altı paskal.", show: ["r11"] },
+    { say: "Kanal kayıplarının toplamı elli sekiz paskal. Buna katalogdan alınan yirmi beş paskallık difüzör kaybını ekliyoruz. Kritik devrenin toplam kaybı seksen üç paskal.", show: ["r12"] } ] },
+ { html: `<div class="t">5. adım: Kritik devreyi doğrula, santrali seç</div>
+   <table class="ct r" id="d1"><tr><th>Hat</th><th>Kayıp</th></tr>
+   <tr id="d2"><td>1. NK en uzak sekreter</td><td class="y">83,0 Pa</td></tr>
+   <tr><td>1. NK güney kolu (sekreter)</td><td>69,4 Pa</td></tr>
+   <tr><td>Zemin kat sekretarya</td><td>46,3 Pa</td></tr></table>
+   <div class="p r" id="d3">Diğer kollar → <span class="y">ayar damperi</span> ile dengelenir.</div>
+   <div class="eq r" id="d4">83 × 1,10 ≈ 91 Pa → <span class="y">≈ 100 Pa</span></div>
+   <div class="box r" id="d5">✔ Santral: <b>3.400 m³/h</b>, dış statik basınç <b>≈ 100 Pa</b></div>
+   <div class="p r" id="d6" style="font-size:18px">Filtre, batarya, ısı geri kazanım kayıpları → üretici seçim programından eklenir.</div>`,
+   steps: [
+    { say: "Gerçekten en kritik hattı seçtiğimizden emin olmak için diğer uç noktaları da hesaplıyoruz.", show: ["d1"] },
+    { say: "Birinci kattaki en uzak sekreter odası seksen üç paskal ile en yüksek. Güney kolu altmış dokuz, zemin kat ise kırk altı paskal. Demek ki kritik devre doğru seçilmiş.", show: [], hl: "d2" },
+    { say: "Daha az kaybı olan kollara ayar damperi koyarak her odaya doğru miktarda hava gitmesini sağlarız.", show: ["d3"] },
+    { say: "Seksen üç paskala yüzde on emniyet payı eklediğimizde yaklaşık doksan bir paskal, yuvarlarsak yüz paskal.", show: ["d4"] },
+    { say: "Sonuç olarak santral üç bin dört yüz metreküp bölü saat debide ve yaklaşık yüz paskal dış statik basınçla seçilir.", show: ["d5"] },
+    { say: "Santralin içindeki filtre, batarya ve ısı geri kazanım kayıplarını üretici seçim programı kendisi ekler. Böylece beş örneğin hepsini bitirmiş olduk. Sınavınızda başarılar dilerim!", show: ["d6"] } ] }
+]}
+];
+
+/* ===================== OYNATICI ===================== */
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), sub = $('#sub'), teacher = $('#teacher');
+let li = 0, si = 0, ki = 0, playing = false, token = 0, voices = [], voice = null;
+const flat = []; LESSONS.forEach((L, a) => L.scenes.forEach((S, b) => S.steps.forEach((_, c) => flat.push([a, b, c]))));
+
+function buildMenu() {
+  $('#lessons').innerHTML = LESSONS.map((L, i) => `<button class="lbtn" data-i="${i}">${L.name}</button>`).join('');
+  document.querySelectorAll('.lbtn').forEach(b => b.onclick = () => { stop(); goto(+b.dataset.i, 0, 0); play(); });
+}
+function markMenu() { document.querySelectorAll('.lbtn').forEach((b, i) => b.classList.toggle('act', i === li)); }
+
+function renderScene() {
+  const S = LESSONS[li].scenes[si];
+  stage.innerHTML = S.html; stage.scrollTop = 0;
+  if (S.onEnter) setTimeout(S.onEnter, 50);
+  for (let k = 0; k < ki; k++) apply(S.steps[k], true);
+}
+function apply(step, instant) {
+  (step.show || []).forEach(id => { const e = document.getElementById(id); if (e) { if (instant) e.style.transition = 'none'; e.classList.add('on'); } });
+  if (step.fn) step.fn();
+  if (step.hl) { document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); const e = document.getElementById(step.hl); if (e) { void e.offsetWidth; e.classList.add('hl'); } }
+  if (!instant) { const last = (step.show || []).slice(-1)[0] || step.hl; const e = last && document.getElementById(last); if (e && e.scrollIntoView) e.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+}
+function goto(a, b, c) {
+  const sceneChanged = a !== li || b !== si || c < ki || stage.innerHTML === '';
+  li = a; si = b; ki = c;
+  if (sceneChanged) renderScene();
+  markMenu(); progress();
+}
+function progress() {
+  const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki);
+  $('#bar i').style.width = ((idx + 1) / flat.length * 100) + '%';
+  $('#info').textContent = `Örnek ${li + 1} · Sahne ${si + 1}/${LESSONS[li].scenes.length} · Adım ${ki + 1}/${LESSONS[li].scenes[si].steps.length}`;
+}
+function runStep() {
+  const S = LESSONS[li].scenes[si], step = S.steps[ki];
+  apply(step, false);
+  sub.textContent = step.say;
+  const my = ++token;
+  speak(step.say, () => { if (my !== token || !playing) return; setTimeout(() => { if (my === token && playing) advance(); }, 650); });
+}
+function advance() {
+  const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki);
+  if (idx + 1 >= flat.length) { playing = false; $('#play').textContent = '▶'; teacher.classList.remove('talk'); sub.textContent = 'Ders bitti. 👏 Tekrar izlemek için üstten bir örnek seçin.'; return; }
+  const [a, b, c] = flat[idx + 1];
+  goto(a, b, c); runStep();
+}
+function play() { playing = true; $('#play').textContent = '⏸'; runStep(); }
+function stop() { playing = false; token++; speechSynthesis.cancel(); teacher.classList.remove('talk'); $('#play').textContent = '▶'; }
+
+/* ---- konuşma ---- */
+function pickVoices() {
+  voices = speechSynthesis.getVoices().filter(v => /^tr/i.test(v.lang));
+  voices.sort((x, y) => (/natural|online/i.test(y.name) ? 1 : 0) - (/natural|online/i.test(x.name) ? 1 : 0));
+  const sel = $('#voice');
+  sel.innerHTML = voices.length ? voices.map((v, i) => `<option value="${i}">${v.name.replace('Microsoft ', '').replace(' - Turkish (Turkey)', '')}</option>`).join('') : '<option>Türkçe ses yok – alt yazı modu</option>';
+  voice = voices[0] || null;
+}
+speechSynthesis.onvoiceschanged = pickVoices; pickVoices();
+$('#voice').onchange = e => { voice = voices[+e.target.value] || null; };
+
+function speak(text, done) {
+  speechSynthesis.cancel();
+  const rate = +$('#rate').value;
+  if (!voice) { // sessiz mod: okuma süresi kadar bekle
+    teacher.classList.add('talk');
+    const ms = Math.max(2500, text.length * 62 / rate);
+    const my = token; setTimeout(() => { teacher.classList.remove('talk'); if (my === token) done(); }, ms); return;
+  }
+  const parts = text.match(/[^.!?]+[.!?]*/g) || [text]; let i = 0; const my = token;
+  const next = () => {
+    if (my !== token) return;
+    if (i >= parts.length) { teacher.classList.remove('talk'); done(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i++].trim());
+    u.voice = voice; u.lang = voice.lang; u.rate = rate; u.pitch = 1;
+    u.onstart = () => teacher.classList.add('talk');
+    u.onend = next; u.onerror = next;
+    speechSynthesis.speak(u);
+  };
+  next();
+}
+
+/* ---- kontroller ---- */
+$('#play').onclick = () => playing ? stop() : play();
+$('#next').onclick = () => { stop(); const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki); if (idx + 1 < flat.length) { const [a, b, c] = flat[idx + 1]; goto(a, b, c); } play(); };
+$('#prev').onclick = () => { stop(); const idx = flat.findIndex(f => f[0] === li && f[1] === si && f[2] === ki); if (idx > 0) { const [a, b, c] = flat[idx - 1]; li = -1; goto(a, b, c); } play(); };
+$('#go').onclick = () => { $('#start').style.display = 'none'; play(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); if ($('#start').style.display !== 'none') { $('#go').click(); } else $('#play').click(); }
+  if (e.code === 'ArrowRight') $('#next').click();
+  if (e.code === 'ArrowLeft') $('#prev').click();
+});
+buildMenu(); goto(0, 0, 0);
+</script>
+</body>
+</html>
